@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+
+{% block title %}Account Profile &amp; Settings — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+
+  <!-- Page Header -->
+  <div class="page-header" style="margin-bottom:0;">
+    <div>
+      <h1 class="page-title">Account Profile &amp; Settings</h1>
+      <div class="page-subtitle">Manage your personal credentials, contact details, and account security.</div>
+    </div>
+  </div>
+
+  <!-- Profile Identity Header Card -->
+  <div class="profile-header-card">
+    <div class="profile-header-left">
+      <div class="profile-avatar-circle" aria-hidden="true">
+        {% set name_parts = current_user.name.split() %}
+        {% if name_parts|length > 1 %}
+          {{ name_parts[0][0]|upper }}{{ name_parts[-1][0]|upper }}
+        {% else %}
+          {{ current_user.name[:2]|upper }}
+        {% endif %}
+      </div>
+      <div class="profile-header-info">
+        <div class="profile-header-name">{{ current_user.name }}</div>
+        <div class="profile-header-email">{{ current_user.email }}</div>
+      </div>
+    </div>
+
+    <div class="profile-header-badges">
+      <span class="profile-status-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        Active Account
+      </span>
+      {% if current_user.created_at %}
+        <span class="profile-member-badge">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          Member since {{ current_user.created_at.strftime('%b %Y') }}
+        </span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Main Settings Grid -->
+  <div class="profile-grid-layout">
+    
+    <!-- Left Column: Forms -->
+    <div class="profile-main-col">
+      
+      <!-- Card 1: Personal Information -->
+      <div class="profile-card">
+        <div class="profile-card-header">
+          <svg class="profile-card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <h2 class="profile-card-title">Personal Information</h2>
+        </div>
+
+        <form method="post" action="{{ url_for('profile.index') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="update_profile">
+
+          <div class="form-group">
+            <label for="name">Full Name <span style="color:var(--danger);">*</span></label>
+            <input type="text" id="name" name="name" value="{{ current_user.name }}" required autocomplete="name">
+            <span class="field-helper">Your legal or display name shown on warranty cards and account records.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email Address <span style="color:var(--danger);">*</span></label>
+            <input type="email" id="email" name="email" value="{{ current_user.email }}" required autocomplete="email">
+            <div class="email-notice-box">
+              <svg class="email-notice-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              <div>
+                <strong>Email Verification Security:</strong> If you enter a new email address, a secure verification link will be sent to it. Your existing address will remain active until the link is verified.
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" name="phone" value="{{ current_user.phone or '' }}" placeholder="e.g. +1 555-0192" autocomplete="tel">
+            <span class="field-helper">Direct contact phone for authorized service centre claims and notifications.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="address">Delivery / Billing Address</label>
+            <textarea id="address" name="address" rows="3" placeholder="Street address, city, state, postal code..." autocomplete="street-address">{{ current_user.address or '' }}</textarea>
+            <span class="field-helper">Primary physical address for warranty pickups, repairs, and service receipts.</span>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; margin-top:1.5rem;">
+            <button class="button button-primary" type="submit" id="saveProfileBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+              </svg>
+              Save Profile Info
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Card 2: Security & Password -->
+      <div class="profile-card">
+        <div class="profile-card-header">
+          <svg class="profile-card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <h2 class="profile-card-title">Security &amp; Password</h2>
+        </div>
+
+        <form method="post" action="{{ url_for('profile.index') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="change_password">
+
+          <div class="form-group">
+            <label for="current_password">Current Password <span style="color:var(--danger);">*</span></label>
+            <input type="password" id="current_password" name="current_password" required autocomplete="current-password" placeholder="Enter your current account password">
+          </div>
+
+          <div class="form-group">
+            <label for="new_password">New Password <span style="color:var(--danger);">*</span></label>
+            <input type="password" id="new_password" name="new_password" minlength="8" required autocomplete="new-password" placeholder="Enter new strong password">
+          </div>
+
+          <div class="form-group">
+            <label for="confirm_password">Confirm New Password <span style="color:var(--danger);">*</span></label>
+            <input type="password" id="confirm_password" name="confirm_password" minlength="8" required autocomplete="new-password" placeholder="Re-enter new password to confirm">
+          </div>
+
+          <div class="password-requirements-box">
+            <div class="password-requirements-title">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              Password Policy Requirements:
+            </div>
+            <ul class="password-requirements-list">
+              <li>At least 8 characters in length</li>
+              <li>At least one uppercase letter (A–Z) and one lowercase letter (a–z)</li>
+              <li>At least one numeric digit (0–9)</li>
+              <li>At least one special character (e.g. ! @ # $ % ^ &amp; * _ -)</li>
+            </ul>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; margin-top:1.5rem;">
+            <button class="button button-primary" type="submit" id="updatePasswordBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 2l-2 2m-1.5 1.5L16 7m-4 4l-4 4-2-2-4 4 4 4 4-4-2-2 4-4m4-4l2-2 2 2 2-2-2-2z"></path>
+              </svg>
+              Update Password
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Account Activity & Overview -->
+    <div class="profile-side-col">
+      
+      <!-- Account Overview Card -->
+      <div class="profile-card">
+        <div class="profile-card-header">
+          <svg class="profile-card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <h2 class="profile-card-title">Account Overview</h2>
+        </div>
+
+        <div class="account-activity-list">
+          <div class="activity-metric-item">
+            <span class="activity-metric-label">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+              Registered Products
+            </span>
+            <span class="activity-metric-value">{{ current_user.products|length }}</span>
+          </div>
+
+          <div class="activity-metric-item">
+            <span class="activity-metric-label">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              Logged Alerts
+            </span>
+            <span class="activity-metric-value">{{ current_user.notifications|length }}</span>
+          </div>
+
+          <div class="activity-metric-item">
+            <span class="activity-metric-label">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 14 14"></polyline>
+              </svg>
+              Unread Alerts
+            </span>
+            <span class="activity-metric-value" style="color:var(--primary);">{{ current_user.unread_count }}</span>
+          </div>
+
+          <div class="activity-metric-item">
+            <span class="activity-metric-label">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              Created On
+            </span>
+            <span class="activity-metric-value" style="font-size:0.86rem;">
+              {{ current_user.created_at.strftime('%d %b %Y') if current_user.created_at else 'Active' }}
+            </span>
+          </div>
+        </div>
+
+        <div style="margin-top:1.5rem; display:flex; flex-direction:column; gap:0.5rem;">
+          <a href="{{ url_for('products.list_products') }}" class="button button-secondary button-small" style="text-align:center; justify-content:center;">
+            View All Products &rarr;
+          </a>
+          <a href="{{ url_for('notifications.index') }}" class="button button-secondary button-small" style="text-align:center; justify-content:center;">
+            View Alerts &amp; Notifications &rarr;
+          </a>
+        </div>
+      </div>
+
+      <!-- Security Guidance Card -->
+      <div class="profile-card">
+        <div class="profile-card-header">
+          <svg class="profile-card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <h2 class="profile-card-title">Security Guidance</h2>
+        </div>
+
+        <div style="font-size:0.85rem; color:var(--text-muted); line-height:1.55; display:flex; flex-direction:column; gap:0.75rem;">
+          <div>
+            <strong style="color:var(--text-main);">Verified Email Address:</strong>
+            Keeping an active email address ensures automated warranty expiration reminders and claim notifications are delivered promptly.
+          </div>
+          <div>
+            <strong style="color:var(--text-main);">Password Protection:</strong>
+            Never share your credentials. When updating your password, choose a unique passphrase that is not used for other services.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+# ==============================================================================
+# WarrantyVault — Cron Configuration for Daily Warranty Expiry Reminders
+# Place this file in /etc/cron.d/warrantyvault-reminders
+# Permissions: 0644 (chown root:root /etc/cron.d/warrantyvault-reminders)
+# ==============================================================================
+#
+# Timezone Policy for India-based Deployment (Asia/Kolkata / IST, UTC+05:30):
+#
+# Modern cron daemons (e.g., cronie, systemd-cron, Vixie cron with CRON_TZ support)
+# allow setting CRON_TZ directly in the crontab:
+CRON_TZ=Asia/Kolkata
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+
+# Option A: Run daily at 00:00 Asia/Kolkata (midnight IST)
+0 0 * * * appuser /opt/warrantyvault/scripts/cron/run_reminders_cron.sh
+
+# Option B: If the host cron daemon runs strictly in UTC without CRON_TZ support:
+# Midnight in India (00:00 IST) corresponds to 18:30 UTC of the previous calendar day.
+# Uncomment the line below for strict UTC environments:
+# 30 18 * * * appuser /opt/warrantyvault/scripts/cron/run_reminders_cron.sh
+

@@ -1,0 +1,18 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+python-dotenv==1.0.1
+python-dateutil==2.9.0
+Flask-Limiter==4.1.1
+Flask-Migrate==4.1.0
+
+# Production WSGI Server (Linux deployments: Gunicorn; Windows deployments: Waitress)
+gunicorn==22.0.0; sys_platform != 'win32'
+waitress==3.0.0
+
+# Production PostgreSQL Database Driver
+psycopg2-binary==2.9.13
+
+# Production Shared Rate Limiting Storage (Redis client)
+redis==5.0.4

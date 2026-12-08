@@ -1,0 +1,20 @@
+[Unit]
+Description=Trigger WarrantyVault Daily Warranty Reminders at 00:00 Asia/Kolkata
+Documentation=https://github.com/warrantyvault/warrantyvault
+RefuseManualStart=no
+RefuseManualStop=no
+
+[Timer]
+# Schedule daily at 00:00 (midnight) in Asia/Kolkata timezone
+# Note: systemd supports timezone suffixes directly in OnCalendar specifications
+OnCalendar=*-*-* 00:00:00 Asia/Kolkata
+
+# If the server is offline or asleep at midnight, run immediately upon next boot
+Persistent=true
+
+# Add a 60-second accuracy window to prevent sudden CPU spikes across instances
+AccuracySec=1m
+
+[Install]
+WantedBy=timers.target
+

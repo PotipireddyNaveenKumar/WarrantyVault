@@ -1,0 +1,313 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+  <!-- Welcome Page Header -->
+  <div class="page-header" style="margin-bottom:0;">
+    <div>
+      <h1 class="page-title">Dashboard Overview</h1>
+      <div class="page-subtitle">Welcome back, {{ current_user.name }}! Here is your digital warranty asset summary.</div>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <a href="{{ url_for('products.add_product') }}" class="button button-primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Add Product
+      </a>
+      <a href="{{ url_for('products.list_products') }}" class="button button-secondary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+        All Products
+      </a>
+    </div>
+  </div>
+
+  <!-- Metric Stat Cards (4 Cards) -->
+  <div class="grid grid-4">
+    <!-- Total Products -->
+    <a href="{{ url_for('products.list_products') }}" class="stat-card">
+      <div>
+        <div class="stat-val">{{ total }}</div>
+        <div class="stat-label">Total Products</div>
+      </div>
+      <div class="stat-icon blue">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+          <line x1="12" y1="22.08" x2="12" y2="12"></line>
+        </svg>
+      </div>
+    </a>
+
+    <!-- Active Warranty -->
+    <a href="{{ url_for('products.list_products', status='active') }}" class="stat-card">
+      <div>
+        <div class="stat-val" style="color:var(--success)">{{ active }}</div>
+        <div class="stat-label">Active Warranty</div>
+      </div>
+      <div class="stat-icon green">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <polyline points="9 12 11 14 15 10"></polyline>
+        </svg>
+      </div>
+    </a>
+
+    <!-- Expiring Soon -->
+    <a href="{{ url_for('products.list_products', status='expiring_soon') }}" class="stat-card">
+      <div>
+        <div class="stat-val" style="color:var(--warning)">{{ expiring_soon }}</div>
+        <div class="stat-label">Expiring Soon</div>
+      </div>
+      <div class="stat-icon yellow">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+    </a>
+
+    <!-- Expired -->
+    <a href="{{ url_for('products.list_products', status='expired') }}" class="stat-card">
+      <div>
+        <div class="stat-val" style="color:var(--danger)">{{ expired }}</div>
+        <div class="stat-label">Expired</div>
+      </div>
+      <div class="stat-icon red">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+    </a>
+  </div>
+
+  <!-- Warranty Portfolio Overview Progress Distribution -->
+  {% if total > 0 %}
+    {% set pct_active = ((active / total) * 100)|round(1) %}
+    {% set pct_soon = ((expiring_soon / total) * 100)|round(1) %}
+    {% set pct_expired = ((expired / total) * 100)|round(1) %}
+    {% set unk_count = total - (active + expiring_soon + expired) %}
+    {% set pct_unknown = ((unk_count / total) * 100)|round(1) if unk_count > 0 else 0 %}
+
+    <div class="warranty-overview-card">
+      <div class="warranty-overview-header">
+        <h2 class="warranty-overview-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          Warranty Portfolio Health
+        </h2>
+        <span style="font-size:0.84rem; color:var(--text-muted);">{{ total }} Registered Asset{{ 's' if total > 1 }}</span>
+      </div>
+
+      <!-- Segmented Bar -->
+      <div class="warranty-progress-bar" title="Active: {{ pct_active }}%, Expiring: {{ pct_soon }}%, Expired: {{ pct_expired }}%">
+        {% if active > 0 %}
+          <div class="warranty-progress-seg seg-active" style="width: {{ pct_active }}%;"></div>
+        {% endif %}
+        {% if expiring_soon > 0 %}
+          <div class="warranty-progress-seg seg-warning" style="width: {{ pct_soon }}%;"></div>
+        {% endif %}
+        {% if expired > 0 %}
+          <div class="warranty-progress-seg seg-danger" style="width: {{ pct_expired }}%;"></div>
+        {% endif %}
+        {% if unk_count > 0 %}
+          <div class="warranty-progress-seg seg-unknown" style="width: {{ pct_unknown }}%;"></div>
+        {% endif %}
+      </div>
+
+      <!-- Legend -->
+      <div class="warranty-legend">
+        <div class="warranty-legend-item">
+          <span class="warranty-legend-dot dot-active"></span>
+          <span><strong>Active:</strong> {{ active }} ({{ pct_active }}%)</span>
+        </div>
+        <div class="warranty-legend-item">
+          <span class="warranty-legend-dot dot-warning"></span>
+          <span><strong>Expiring Soon:</strong> {{ expiring_soon }} ({{ pct_soon }}%)</span>
+        </div>
+        <div class="warranty-legend-item">
+          <span class="warranty-legend-dot dot-danger"></span>
+          <span><strong>Expired:</strong> {{ expired }} ({{ pct_expired }}%)</span>
+        </div>
+        {% if unk_count > 0 %}
+          <div class="warranty-legend-item">
+            <span class="warranty-legend-dot dot-unknown"></span>
+            <span><strong>Undated:</strong> {{ unk_count }} ({{ pct_unknown }}%)</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Urgent Reminders Section -->
+  {% if reminders %}
+    <div class="card" style="border-left: 4px solid var(--warning); margin-bottom:0;">
+      <h2 style="margin-top:0; color:var(--text-main); font-size:1.15rem; display:flex; align-items:center; gap:0.5rem;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--warning);">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        Urgent Warranty Reminders
+      </h2>
+      <div class="grid grid-1" style="gap:0.75rem;">
+        {% for item in reminders %}
+          <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <div>
+              <strong style="color:#92400e; font-size:1.05rem;">{{ item.product.brand }} {{ item.product.product_name }}</strong>
+              <div style="color:#b45309; font-size:0.9rem;">{{ item.message }}</div>
+              <div style="font-size:0.82rem; color:var(--text-muted); margin-top:0.25rem;">
+                Support: {{ item.product.customer_care or '—' }} | Service: {{ item.product.service_phone or '—' }}
+              </div>
+            </div>
+            <a href="{{ url_for('products.detail', product_id=item.product.id) }}" class="button button-secondary button-small">
+              View Details
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Main Grid: Upcoming Expirations & Sidebar -->
+  <div class="grid grid-3">
+    
+    <!-- Upcoming Expirations List (2 cols) -->
+    <div class="card" style="grid-column: span 2; margin-bottom:0;">
+      <h2 style="margin-top:0; font-size:1.15rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+        <span style="display:flex; align-items:center; gap:0.5rem;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--warning);">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Products Expiring Soon (Next 30 Days)
+        </span>
+        <a href="{{ url_for('products.list_products', status='expiring_soon') }}" style="font-size:0.85rem; font-weight:600;">View All →</a>
+      </h2>
+
+      {% if upcoming %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Brand</th>
+                <th>Expiry Date</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for product in upcoming %}
+                <tr>
+                  <td>
+                    <a href="{{ url_for('products.detail', product_id=product.id) }}" style="font-weight:700;">
+                      {{ product.product_name }}
+                    </a>
+                  </td>
+                  <td>{{ product.brand }}</td>
+                  <td>{{ product.warranty_expiry_date.strftime('%d %b %Y') if product.warranty_expiry_date else 'N/A' }}</td>
+                  <td>
+                    <span class="badge {{ product.status_badge[1] }}">{{ product.status_badge[0] }}</span>
+                  </td>
+                  <td>
+                    <a href="{{ url_for('products.detail', product_id=product.id) }}" class="button button-secondary button-small">View</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="color:var(--text-muted); padding:1.5rem 0; text-align:center; margin:0;">
+          All your product warranties are active and healthy! None expiring within 30 days.
+        </p>
+      {% endif %}
+    </div>
+
+    <!-- Sidebar: Categories & Recent Alerts (1 col) -->
+    <div style="display:flex; flex-direction:column; gap:1.25rem;">
+      
+      <!-- Product Categories Card -->
+      <div class="card" style="margin-bottom:0;">
+        <h2 style="margin-top:0; font-size:1.15rem; display:flex; align-items:center; gap:0.5rem;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary);">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          Product Categories
+        </h2>
+        {% if category_counts %}
+          <div style="display:flex; flex-direction:column; gap:0.5rem;">
+            {% for category, count in category_counts.items() %}
+              <a href="{{ url_for('products.list_products', category=category) }}" style="display:flex; justify-content:space-between; align-items:center; padding:0.6rem 0.85rem; background:#f8fafc; border:1px solid var(--border); border-radius:8px; text-decoration:none; color:var(--text-main); font-size:0.9rem; transition:all 0.15s ease;">
+                <span style="font-weight:600;">{{ category }}</span>
+                <span class="badge secondary" style="font-size:0.75rem;">{{ count }} item{{ 's' if count > 1 }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1rem;">No product categories registered yet.</p>
+          <a href="{{ url_for('products.add_product') }}" class="button button-primary button-small" style="width:100%; text-align:center; justify-content:center;">
+            Add Your First Product
+          </a>
+        {% endif %}
+      </div>
+
+      <!-- Recent Notifications Card -->
+      <div class="card" style="margin-bottom:0;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.85rem;">
+          <h2 style="margin:0; font-size:1.15rem; display:flex; align-items:center; gap:0.5rem;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary);">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            Recent Alerts
+          </h2>
+          <a href="{{ url_for('notifications.index') }}" style="font-size:0.82rem; font-weight:600;">View All →</a>
+        </div>
+
+        {% if recent_notifications %}
+          <div style="display:flex; flex-direction:column; gap:0.6rem;">
+            {% for notif in recent_notifications %}
+              <div class="recent-notif-item">
+                <div class="recent-notif-content">
+                  <span class="recent-notif-title">{{ notif.title }}</span>
+                  <span class="recent-notif-meta">
+                    {% if notif.product %}
+                      {{ notif.product.product_name }} •
+                    {% endif %}
+                    {{ notif.created_at.strftime('%d %b, %I:%M %p') }}
+                  </span>
+                </div>
+                {% if not notif.is_read %}
+                  <span class="badge danger" style="font-size:0.7rem; padding:0.15rem 0.45rem;">New</span>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color:var(--text-muted); font-size:0.88rem; margin:0; padding:0.5rem 0; text-align:center;">
+            No recent alerts logged.
+          </p>
+        {% endif %}
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

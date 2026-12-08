@@ -1,0 +1,71 @@
+# ==============================================================================
+# WarrantyVault - Production Git Ignore Configuration
+# ==============================================================================
+
+# Environment variables and secrets (preserve public sample config)
+.env
+.env.*
+!.env.example
+
+# SQLite database files and journal/WAL files
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+warrantyvault.db
+
+# Private uploaded documents, invoices, receipts, and images
+uploads/
+!uploads/.gitkeep
+
+# Legacy and backup upload directories (deprecated and ignored)
+static/uploads/
+static/uploads_backup_*/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Python bytecode, cache, and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+
+# Backup and temporary editor files
+*.bak
+*.bak*
+*.swp
+*.swo
+*~
+
+# Temporary scratch outputs (preserving scratch/test_integration.py and scripts)
+scratch/__pycache__/
+scratch/*.tmp
+scratch/*.log
+
+# Logs, test caches, and coverage reports
+logs/
+browser_evidence/
+phase7_evidence/
+*.log
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+
+# OS and IDE metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+

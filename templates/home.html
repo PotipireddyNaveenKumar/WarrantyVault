@@ -1,0 +1,387 @@
+{% extends 'base.html' %}
+
+{% block title %}WarrantyVault — Never Lose a Warranty. Never Miss a Service.{% endblock %}
+
+{% block content %}
+<div class="landing-page">
+
+  <!-- =========================================================================
+       1. Hero Section
+       ========================================================================= -->
+  <section class="hero-section" aria-labelledby="hero-title">
+    <div class="landing-badge">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <span>Smart Asset &amp; Warranty Management Platform</span>
+    </div>
+
+    <h1 id="hero-title" class="hero-heading">
+      Never Lose a Warranty. Never Miss a Service.
+    </h1>
+
+    <p class="hero-description">
+      Manage your products, store purchase invoices, track warranty expiry dates, and organize service history in one
+      secure digital platform.
+    </p>
+
+    <div class="hero-actions">
+      {% if current_user.is_authenticated %}
+      <a class="button button-primary button-large" href="{{ url_for('dashboard.index') }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="9"></rect>
+          <rect x="14" y="3" width="7" height="5"></rect>
+          <rect x="14" y="12" width="7" height="9"></rect>
+          <rect x="3" y="16" width="7" height="5"></rect>
+        </svg>
+        Go to Dashboard
+      </a>
+      {% else %}
+      <a class="button button-primary button-large" href="{{ url_for('auth.register') }}">
+        Get Started
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </a>
+      <a class="button button-secondary button-large" href="{{ url_for('auth.login') }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+          <polyline points="10 17 15 12 10 7"></polyline>
+          <line x1="15" y1="12" x2="3" y2="12"></line>
+        </svg>
+        Sign In
+      </a>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       2. Features Section
+       ========================================================================= -->
+  <section id="features" class="landing-section" aria-labelledby="features-title">
+    <div class="landing-section-header">
+      <div class="landing-badge">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon
+            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+          </polygon>
+        </svg>
+        <span>Platform Capabilities</span>
+      </div>
+      <h2 id="features-title" class="landing-title">
+        Engineered for Complete Asset &amp; Warranty Control
+      </h2>
+      <p class="landing-subtitle">
+        Every capability is purpose-built to streamline asset registration, ensure claims readiness, and maintain
+        permanent maintenance histories.
+      </p>
+    </div>
+
+    <div class="features-grid">
+      <!-- 1. Digital Product Management -->
+      <div class="feature-card">
+        <div class="feature-icon-wrapper">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line>
+            <path
+              d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+            </path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <h3 class="feature-title">Digital Product Management</h3>
+        <p class="feature-desc">
+          Centralize electronics, home appliances, and vehicle records with model numbers, serial barcodes, and
+          authorized dealer contact details.
+        </p>
+      </div>
+
+      <!-- 2. Warranty Expiry Tracking -->
+      <div class="feature-card">
+        <div class="feature-icon-wrapper">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </div>
+        <h3 class="feature-title">Warranty Expiry Tracking</h3>
+        <p class="feature-desc">
+          Automated real-time calculation accurately classifies each asset as Active, Expiring Soon, or Expired with
+          exact days-remaining countdowns.
+        </p>
+      </div>
+
+      <!-- 3. Invoice and Document Storage -->
+      <div class="feature-card">
+        <div class="feature-icon-wrapper">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+        </div>
+        <h3 class="feature-title">Invoice and Document Storage</h3>
+        <p class="feature-desc">
+          Upload and safely store tax invoices, purchase receipts, and extended warranty policies directly linked to
+          individual product profiles.
+        </p>
+      </div>
+
+      <!-- 4. QR Code and Barcode Scanning -->
+      <div class="feature-card">
+        <div class="feature-icon-wrapper">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+        </div>
+        <h3 class="feature-title">QR Code and Barcode Scanning</h3>
+        <p class="feature-desc">
+          Instantly scan packaging barcodes or hardware serial tags using your camera to automatically detect and
+          register equipment IDs.
+        </p>
+      </div>
+
+      <!-- 5. Service and Repair History -->
+      <div class="feature-card">
+        <div class="feature-icon-wrapper">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path
+              d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z">
+            </path>
+          </svg>
+        </div>
+        <h3 class="feature-title">Service and Repair History</h3>
+        <p class="feature-desc">
+          Document routine servicing, authorized repairs, replaced components, technician notes, and aggregate
+          historical maintenance costs.
+        </p>
+      </div>
+
+      <!-- 6. Warranty Notifications -->
+      <div class="feature-card">
+        <div class="feature-icon-wrapper">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+        </div>
+        <h3 class="feature-title">Warranty Notifications</h3>
+        <p class="feature-desc">
+          Receive timely multi-stage alerts 30 days, 15 days, 7 days, and 1 day prior to warranty expiration so you can
+          claim needed repairs in time.
+        </p>
+      </div>
+
+      <!-- 7. Product Digital Passport -->
+      <div class="feature-card">
+        <div class="feature-icon-wrapper">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="7"></circle>
+            <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
+          </svg>
+        </div>
+        <h3 class="feature-title">Product Digital Passport</h3>
+        <p class="feature-desc">
+          Generate printable digital passport tags with scannable QR codes for fast physical verification, resale
+          valuation, and service check-ins.
+        </p>
+      </div>
+
+      <!-- 8. Secure User Accounts -->
+      <div class="feature-card">
+        <div class="feature-icon-wrapper">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <h3 class="feature-title">Secure User Accounts</h3>
+        <p class="feature-desc">
+          Protected with industry-standard Werkzeug password hashing, CSRF defenses, session isolation, and single-use
+          timed password recovery tokens.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       3. How It Works Section
+       ========================================================================= -->
+  <section id="how-it-works" class="landing-section" aria-labelledby="how-it-works-title">
+    <div class="landing-section-header">
+      <div class="landing-badge">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 14 14"></polyline>
+        </svg>
+        <span>Simple Workflow</span>
+      </div>
+      <h2 id="how-it-works-title" class="landing-title">
+        How WarrantyVault Works
+      </h2>
+      <p class="landing-subtitle">
+        Three straightforward steps to centralize warranties and stay ahead of every service deadline.
+      </p>
+    </div>
+
+    <div class="steps-grid">
+      <!-- Step 1 -->
+      <div class="step-card">
+        <div class="step-number">01</div>
+        <div class="step-icon-wrapper">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14"></path>
+            <path d="M5 12h14"></path>
+          </svg>
+        </div>
+        <h3 class="step-title">Register Your Product</h3>
+        <p class="step-desc">
+          Add product details, scan hardware barcodes, record purchase dates and warranty duration, and upload purchase
+          documents.
+        </p>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step-card">
+        <div class="step-number">02</div>
+        <div class="step-icon-wrapper">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+        </div>
+        <h3 class="step-title">Track Your Warranty</h3>
+        <p class="step-desc">
+          Monitor live warranty status indicators, countdown timers, and receive automated notifications before policies
+          expire.
+        </p>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step-card">
+        <div class="step-number">03</div>
+        <div class="step-icon-wrapper">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 11 12 14 22 4"></polyline>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+        </div>
+        <h3 class="step-title">Manage Service History</h3>
+        <p class="step-desc">
+          Record repairs and routine servicing, track maintenance expenditures, and export verified digital product
+          passports whenever needed.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       4. Call to Action (CTA) Section
+       ========================================================================= -->
+  <section class="landing-section" aria-labelledby="cta-title">
+    <div class="landing-cta-card">
+      <h2 id="cta-title" class="cta-title">
+        Take Control of Your Product Warranties.
+      </h2>
+      <p class="cta-subtitle">
+        Join WarrantyVault today to organize your consumer electronics, home appliances, and equipment warranties in one
+        secure portal.
+      </p>
+      <div class="cta-actions">
+        {% if current_user.is_authenticated %}
+        <a class="button button-large cta-btn-primary" href="{{ url_for('dashboard.index') }}">
+          Go to Dashboard
+        </a>
+        {% else %}
+        <a class="button button-large cta-btn-primary" href="{{ url_for('auth.register') }}">
+          Create Free Account
+        </a>
+        <a class="button button-large cta-btn-secondary" href="{{ url_for('auth.login') }}">
+          Sign In
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       5. SaaS Public Footer
+       ========================================================================= -->
+  <footer class="landing-footer">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">
+          <img src="{{ url_for('static', filename='img/warrantyvault-logo.png') }}" alt="WarrantyVault logo" width="36"
+            height="33">
+          <span class="footer-brand-title">WarrantyVault</span>
+        </div>
+        <p class="footer-desc">
+          Smart QR &amp; Barcode Warranty Tracker System. Centralize receipts, track expiry dates, and manage service
+          maintenance for all your assets in one place.
+        </p>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Navigation</div>
+        <ul class="footer-links">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
+          {% if current_user.is_authenticated %}
+          <li><a href="{{ url_for('dashboard.index') }}">Dashboard</a></li>
+          <li><a href="{{ url_for('products.list_products') }}">All Products</a></li>
+          {% else %}
+          <li><a href="{{ url_for('auth.login') }}">Sign In</a></li>
+          <li><a href="{{ url_for('auth.register') }}">Create Account</a></li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Security &amp; Account</div>
+        <ul class="footer-links">
+          {% if current_user.is_authenticated %}
+          <li><a href="{{ url_for('profile.index') }}">Profile Settings</a></li>
+          <li><a href="{{ url_for('notifications.index') }}">Alerts &amp; Notifications</a></li>
+          {% else %}
+          <li><a href="{{ url_for('auth.forgot_password') }}">Forgot Password</a></li>
+          <li><a href="{{ url_for('auth.login') }}">Member Login</a></li>
+          {% endif %}
+          <li><a href="#features">Encrypted Password Policy</a></li>
+          <li><a href="#features">Single-Use Reset Tokens</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div>&copy; 2026 WarrantyVault. All rights reserved.</div>
+      <div>Never Lose a Warranty. Never Miss a Service.</div>
+    </div>
+  </footer>
+
+</div>
+{% endblock %}

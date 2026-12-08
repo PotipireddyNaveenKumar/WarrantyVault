@@ -1,0 +1,981 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Product — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="product-form-container">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Add / Register Product</h1>
+      <div class="page-subtitle">Register a new product asset manually or scan a barcode/QR code to auto-fill details.</div>
+    </div>
+    <a href="{{ url_for('products.list_products') }}" class="button button-secondary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+      Back to Products
+    </a>
+  </div>
+
+  <!-- QR / Barcode Scanner Banner -->
+  <div class="scanner-banner">
+    <div class="scanner-info">
+      <h3 style="margin:0 0 0.35rem 0; display:flex; align-items:center; gap:0.5rem; font-size:1.15rem;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+        Scan Barcode or QR Code
+      </h3>
+      <p style="margin:0; font-size:0.88rem; color:#cbd5e1;">
+        Point your camera at a serial label, box barcode, or digital warranty QR tag to instantly populate form fields.
+      </p>
+    </div>
+    <div class="scanner-actions">
+      <button type="button" class="button button-primary" id="startCameraBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+        Scan with Camera
+      </button>
+      <button type="button" class="button button-secondary" id="uploadImageBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        Upload Code Image
+      </button>
+      <button type="button" class="button button-secondary" id="demoQrBtn" title="Generate test QR code for easy browser testing">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+        Sample Test QR
+      </button>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for scanning local images -->
+  <input type="file" id="qrFileInput" accept="image/*" style="display: none;">
+
+  <!-- Form Guidance Banner -->
+  <div class="form-intro-banner">
+    <div>Fields marked with <span class="required-star">*</span> are required for warranty tracking.</div>
+    <div style="font-weight:600; color:var(--primary);">Asset Registration</div>
+  </div>
+
+  <!-- Scan Status Toast Alert -->
+  <div id="scanStatusAlert" class="alert success" style="display: none; margin-bottom: 1.5rem;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+      <polyline points="22 4 12 14.01 9 11.01"></polyline>
+    </svg>
+    <div id="scanStatusMsg">Scanned code decoded successfully. Form fields updated.</div>
+  </div>
+
+  <form method="post" id="addProductForm" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <!-- SECTION A: Basic Product Information -->
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <h2 class="form-section-title">
+          <svg class="form-section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          1. Basic Product Information
+        </h2>
+        <p class="form-section-subtitle">Specify primary product identity, branding, and device identification numbers.</p>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="product_name">Product Name <span class="required-star">*</span></label>
+          <input type="text" id="product_name" name="product_name" value="{{ form.get('product_name','') }}" placeholder="e.g. Smart LED TV 55 inch" required>
+          <span class="field-helper">Official model name or description.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="brand">Brand / Manufacturer <span class="required-star">*</span></label>
+          <input type="text" id="brand" name="brand" value="{{ form.get('brand','') }}" placeholder="e.g. Samsung, LG, Sony, Apple" required>
+          <span class="field-helper">Original equipment manufacturer name.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="category">Category <span class="required-star">*</span></label>
+          <select id="category" name="category" required>
+            <option value="">Select category...</option>
+            {% for item in categories %}
+              <option value="{{ item }}" {% if item == form.get('category','') %}selected{% endif %}>{{ item }}</option>
+            {% endfor %}
+          </select>
+          <span class="field-helper">Asset classification for filtering and audits.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="model_number">Model Number</label>
+          <input type="text" id="model_number" name="model_number" value="{{ form.get('model_number','') }}" placeholder="e.g. QN90B-55">
+          <span class="field-helper">Found on box label or device sticker.</span>
+        </div>
+
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="serial_number">Serial Number / Barcode ID</label>
+          <input type="text" id="serial_number" name="serial_number" value="{{ form.get('serial_number','') }}" placeholder="e.g. SN-89201920-X">
+          <span class="field-helper">Unique serial identifier for warranty claims and service history.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION B: Purchase & Warranty Coverage Information -->
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <h2 class="form-section-title">
+          <svg class="form-section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          2. Purchase &amp; Warranty Coverage
+        </h2>
+        <p class="form-section-subtitle">Set policy terms, purchase date, duration, and retail acquisition values.</p>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="purchase_date">Purchase Date <span class="required-star">*</span></label>
+          <input type="date" id="purchase_date" name="purchase_date" value="{{ form.get('purchase_date','') }}" required>
+          <span class="field-helper">Date of invoice / billing receipt. Cannot be a future date.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="warranty_months">Warranty Period (Months) <span class="required-star">*</span></label>
+          <input type="number" id="warranty_months" name="warranty_months" min="0" max="1200" value="{{ form.get('warranty_months','12') }}" required>
+          <div id="warranty_expiry_preview" class="warranty-calc-pill" style="display:none;"></div>
+          <span class="field-helper">Standard manufacturer or extended warranty term in months.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="purchase_price">Purchase Price ($ / ₹)</label>
+          <input type="number" step="0.01" min="0" id="purchase_price" name="purchase_price" value="{{ form.get('purchase_price','') }}" placeholder="0.00">
+          <span class="field-helper">Total amount paid including taxes.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="invoice_number">Invoice / Bill Number</label>
+          <input type="text" id="invoice_number" name="invoice_number" value="{{ form.get('invoice_number','') }}" placeholder="e.g. INV-2026-9921">
+          <span class="field-helper">Reference number from the purchase receipt.</span>
+        </div>
+
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="dealer_name">Dealer / Retail Store Name</label>
+          <input type="text" id="dealer_name" name="dealer_name" value="{{ form.get('dealer_name','') }}" placeholder="e.g. BestBuy, Amazon, Croma, Official Store">
+          <span class="field-helper">Authorized retailer, dealership, or e-commerce merchant.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION C: Dealer & Support Information -->
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <h2 class="form-section-title">
+          <svg class="form-section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          3. Dealer &amp; Service Centre Contacts
+        </h2>
+        <p class="form-section-subtitle">Store direct support and authorized repair centre contact numbers for fast claims.</p>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="dealer_phone">Dealer Phone</label>
+          <input type="text" id="dealer_phone" name="dealer_phone" value="{{ form.get('dealer_phone','') }}" placeholder="e.g. +1 800-555-0199">
+          <span class="field-helper">Store support or customer service phone.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="customer_care">Customer Care Toll-Free</label>
+          <input type="text" id="customer_care" name="customer_care" value="{{ form.get('customer_care','') }}" placeholder="e.g. 1800-123-4567">
+          <span class="field-helper">Manufacturer official helpline.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="service_phone">Service Centre Phone</label>
+          <input type="text" id="service_phone" name="service_phone" value="{{ form.get('service_phone','') }}" placeholder="e.g. +1 800-555-0200">
+          <span class="field-helper">Direct phone for maintenance or scheduling.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="service_centre">Authorized Service Centre Address</label>
+          <input type="text" id="service_centre" name="service_centre" value="{{ form.get('service_centre','') }}" placeholder="e.g. 123 Tech Park, 4th Floor">
+          <span class="field-helper">Physical location of authorized warranty workshop.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION D: Product Documents & Image Uploads -->
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <h2 class="form-section-title">
+          <svg class="form-section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          4. Product Photograph &amp; Invoice Document
+        </h2>
+        <p class="form-section-subtitle">Attach authentic product photos and original PDF or image invoices (Up to 16 MB each).</p>
+      </div>
+
+      <div class="form-grid-2">
+        <!-- Product Photo Upload -->
+        <div class="form-group">
+          <label for="product_image_input">Product Photograph (Optional)</label>
+          <div class="file-dropzone-box" id="product_image_dropzone">
+            <svg class="file-dropzone-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <div class="file-dropzone-label">Click to select photo</div>
+            <div class="file-dropzone-limits">PNG, JPG, JPEG, GIF, WEBP • Max 16 MB</div>
+          </div>
+          <input type="file" name="product_image" accept="image/png,image/jpeg,image/gif,image/webp" id="product_image_input" style="display:none;">
+          <div id="product_image_preview" style="margin-top:0.75rem; display:none;">
+            <div style="font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:0.25rem;">Selected Photo Preview:</div>
+            <img id="img_preview_el" src="#" alt="Preview" style="max-height:120px; border-radius:8px; border:1px solid var(--border); object-fit:contain;">
+            <div id="img_file_details" style="font-size:0.78rem; color:var(--text-muted); margin-top:0.25rem;"></div>
+          </div>
+        </div>
+
+        <!-- Invoice / Bill Document Upload -->
+        <div class="form-group">
+          <label for="invoice_doc_input">Invoice / Bill Receipt (Optional)</label>
+          <div class="file-dropzone-box" id="invoice_doc_dropzone">
+            <svg class="file-dropzone-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <div class="file-dropzone-label">Click to select invoice file</div>
+            <div class="file-dropzone-limits">PDF, PNG, JPG, JPEG • Max 16 MB</div>
+          </div>
+          <input type="file" name="invoice_document" accept="application/pdf,image/png,image/jpeg" id="invoice_doc_input" style="display:none;">
+          <div id="invoice_file_status" class="file-selected-status" style="display:none;">
+            <div style="display:flex; align-items:center; gap:0.4rem;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span id="invoice_file_name" style="font-weight:600;"></span>
+            </div>
+            <span id="invoice_file_size" style="font-size:0.75rem; color:#475569;"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION E: Additional Information & Notes -->
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <h2 class="form-section-title">
+          <svg class="form-section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          5. Additional Notes &amp; Scanned Specifications
+        </h2>
+        <p class="form-section-subtitle">Record policy specifications, terms, extended warranty numbers, or barcode logs.</p>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="notes">Notes / Warranty Details</label>
+        <textarea id="notes" name="notes" placeholder="Enter any extra details, accessories included, service intervals, or scanned QR content...">{{ form.get('notes','') }}</textarea>
+      </div>
+    </div>
+
+    <!-- Actions Bar -->
+    <div class="form-actions-card">
+      <a href="{{ url_for('products.list_products') }}" class="button button-secondary">
+        Cancel
+      </a>
+      <button class="button button-primary button-large" type="submit" id="submitBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+          <polyline points="17 21 17 13 7 13 7 21"></polyline>
+          <polyline points="7 3 7 8 15 8"></polyline>
+        </svg>
+        Save Product
+      </button>
+    </div>
+  </form>
+
+</div>
+
+<!-- Scanner Modal Overlay -->
+<div class="modal-overlay" id="scannerModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Barcode &amp; QR Scanner</h3>
+      <button type="button" class="modal-close" id="closeScannerModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="scanner-tabs">
+        <button type="button" class="scanner-tab active" id="tabCamera">Live Camera Feed</button>
+      </div>
+      <div id="cameraTabContent">
+        <div class="scanner-viewport">
+          <div id="reader"></div>
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-muted); text-align:center; margin-top:0.75rem;">
+          Point camera at any standard Barcode (UPC, EAN, Code 128) or QR Code.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Test Demo QR Modal -->
+<div class="modal-overlay" id="demoQrModal">
+  <div class="modal-card" style="max-width: 440px;">
+    <div class="modal-header">
+      <h3 class="modal-title">Sample Test QR Codes</h3>
+      <button type="button" class="modal-close" id="closeDemoQrModal">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">
+        Select a sample product below to auto-fill the form directly or generate a test QR code.
+      </p>
+      <div class="grid grid-2" style="gap:0.75rem; margin-bottom:1.25rem;">
+        <button type="button" class="button button-secondary sample-product-btn" data-sample="bike">
+          Yamaha R15 V4 Bike
+        </button>
+        <button type="button" class="button button-secondary sample-product-btn" data-sample="car">
+          Honda City Car
+        </button>
+        <button type="button" class="button button-secondary sample-product-btn" data-sample="health">
+          Omron BP Monitor
+        </button>
+        <button type="button" class="button button-secondary sample-product-btn" data-sample="tv">
+          Sony OLED 55" TV
+        </button>
+      </div>
+      <div id="demoQrCanvasWrapper" style="display:flex; flex-direction:column; align-items:center; justify-content:center; margin:1rem 0;"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+  let html5QrcodeScanner = null;
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // 1. Set today as default purchase date if empty
+    const purchaseInput = document.getElementById('purchase_date');
+    if (purchaseInput && !purchaseInput.value) {
+      const today = new Date().toISOString().split('T')[0];
+      purchaseInput.value = today;
+    }
+
+    // 2. Dynamic client-side warranty expiry calculator preview
+    function updateExpiryPreview() {
+      const pInput = document.getElementById('purchase_date');
+      const mInput = document.getElementById('warranty_months');
+      const previewEl = document.getElementById('warranty_expiry_preview');
+      if (!pInput || !mInput || !previewEl) return;
+
+      const dateVal = pInput.value;
+      const monthsVal = parseInt(mInput.value, 10);
+
+      if (dateVal && !isNaN(monthsVal) && monthsVal >= 0) {
+        const parts = dateVal.split('-');
+        if (parts.length === 3) {
+          const y = parseInt(parts[0], 10);
+          const m = parseInt(parts[1], 10) - 1;
+          const d = parseInt(parts[2], 10);
+          
+          const dt = new Date(y, m, d);
+          dt.setMonth(dt.getMonth() + monthsVal);
+          
+          const options = { day: 'numeric', month: 'short', year: 'numeric' };
+          previewEl.textContent = 'Estimated Expiry: ' + dt.toLocaleDateString('en-GB', options);
+          previewEl.style.display = 'inline-flex';
+          return;
+        }
+      }
+      previewEl.style.display = 'none';
+    }
+
+    if (purchaseInput) purchaseInput.addEventListener('change', updateExpiryPreview);
+    const monthsInput = document.getElementById('warranty_months');
+    if (monthsInput) {
+      monthsInput.addEventListener('input', updateExpiryPreview);
+      monthsInput.addEventListener('change', updateExpiryPreview);
+    }
+    updateExpiryPreview();
+
+    // 3. Dropzone click & Image preview and selected filename display
+    const imgDropzone = document.getElementById('product_image_dropzone');
+    const imgInput = document.getElementById('product_image_input');
+    const imgPreviewDiv = document.getElementById('product_image_preview');
+    const imgPreviewEl = document.getElementById('img_preview_el');
+    const imgDetails = document.getElementById('img_file_details');
+
+    if (imgDropzone && imgInput) {
+      imgDropzone.addEventListener('click', function(e) {
+        if (e.target !== imgInput) {
+          imgInput.click();
+        }
+      });
+    }
+
+    if (imgInput && imgPreviewEl && imgPreviewDiv) {
+      imgInput.addEventListener('change', function() {
+        const file = this.files[0];
+        if (file && file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            imgPreviewEl.src = e.target.result;
+            imgPreviewDiv.style.display = 'block';
+            if (imgDetails) {
+              const sizeKb = (file.size / 1024).toFixed(1);
+              imgDetails.textContent = `${file.name} (${sizeKb} KB)`;
+            }
+          };
+          reader.readAsDataURL(file);
+        } else {
+          imgPreviewDiv.style.display = 'none';
+        }
+      });
+    }
+
+    // 4. Dropzone click & Invoice selected filename and size display
+    const invDropzone = document.getElementById('invoice_doc_dropzone');
+    const invoiceInput = document.getElementById('invoice_doc_input');
+    const invoiceStatus = document.getElementById('invoice_file_status');
+    const invoiceName = document.getElementById('invoice_file_name');
+    const invoiceSize = document.getElementById('invoice_file_size');
+
+    if (invDropzone && invoiceInput) {
+      invDropzone.addEventListener('click', function(e) {
+        if (e.target !== invoiceInput) {
+          invoiceInput.click();
+        }
+      });
+    }
+
+    if (invoiceInput && invoiceStatus && invoiceName && invoiceSize) {
+      invoiceInput.addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+          invoiceName.textContent = file.name;
+          const sizeKb = (file.size / 1024).toFixed(1);
+          invoiceSize.textContent = `${sizeKb} KB (${file.type || 'Document'})`;
+          invoiceStatus.style.display = 'flex';
+        } else {
+          invoiceStatus.style.display = 'none';
+        }
+      });
+    }
+
+    // 5. Prevent duplicate form submissions
+    const form = document.getElementById('addProductForm');
+    if (form) {
+      form.addEventListener('submit', function(e) {
+        const btn = document.getElementById('submitBtn');
+        if (btn) {
+          if (btn.disabled) {
+            e.preventDefault();
+            return false;
+          }
+          btn.disabled = true;
+          btn.textContent = 'Saving Product...';
+        }
+      });
+    }
+  });
+
+  const scannerModal = document.getElementById('scannerModal');
+  const demoQrModal = document.getElementById('demoQrModal');
+  const startCameraBtn = document.getElementById('startCameraBtn');
+  const uploadImageBtn = document.getElementById('uploadImageBtn');
+  const demoQrBtn = document.getElementById('demoQrBtn');
+  const qrFileInput = document.getElementById('qrFileInput');
+  const closeScannerModal = document.getElementById('closeScannerModal');
+  const closeDemoQrModal = document.getElementById('closeDemoQrModal');
+
+  // Trigger camera scanner modal with library availability guard
+  if (startCameraBtn) {
+    startCameraBtn.addEventListener('click', function() {
+      if (typeof Html5Qrcode === 'undefined') {
+        alert("The camera scanner library (Html5Qrcode) is unavailable (offline or CDN blocked). Please check your internet connection or enter product details manually.");
+        return;
+      }
+      scannerModal.classList.add('active');
+      initCameraScanner();
+    });
+  }
+
+  // Close scanner modal button
+  if (closeScannerModal) closeScannerModal.addEventListener('click', stopAndCloseScanner);
+
+  // Stop camera stream, clear DOM, and safely release resources
+  function stopAndCloseScanner() {
+    if (html5QrcodeScanner) {
+      try {
+        const isScanning = typeof html5QrcodeScanner.isScanning === 'boolean'
+          ? html5QrcodeScanner.isScanning
+          : (html5QrcodeScanner.getState ? html5QrcodeScanner.getState() === 2 : true);
+        const stopPromise = isScanning ? html5QrcodeScanner.stop() : Promise.resolve();
+        stopPromise.then(() => {
+          try { html5QrcodeScanner.clear(); } catch(e) {}
+          html5QrcodeScanner = null;
+        }).catch(err => {
+          console.warn("Scanner stop warning:", err);
+          html5QrcodeScanner = null;
+        }).finally(() => {
+          scannerModal.classList.remove('active');
+        });
+      } catch (err) {
+        console.warn("Scanner close exception:", err);
+        html5QrcodeScanner = null;
+        scannerModal.classList.remove('active');
+      }
+    } else {
+      scannerModal.classList.remove('active');
+    }
+  }
+
+  // Dismiss modals on outside click
+  window.addEventListener('click', function(e) {
+    if (e.target === scannerModal) {
+      stopAndCloseScanner();
+    } else if (e.target === demoQrModal) {
+      demoQrModal.classList.remove('active');
+    }
+  });
+
+  // Dismiss modals on Escape key
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      if (scannerModal && scannerModal.classList.contains('active')) {
+        stopAndCloseScanner();
+      }
+      if (demoQrModal && demoQrModal.classList.contains('active')) {
+        demoQrModal.classList.remove('active');
+      }
+    }
+  });
+
+  // Trigger File Upload for QR decoding
+  if (uploadImageBtn) {
+    uploadImageBtn.addEventListener('click', function() {
+      qrFileInput.click();
+    });
+  }
+
+  if (qrFileInput) {
+    qrFileInput.addEventListener('change', function(e) {
+      if (!e.target.files || e.target.files.length === 0) return;
+      const imageFile = e.target.files[0];
+
+      if (typeof Html5Qrcode === 'undefined') {
+        alert("The scanner library is unavailable. Please check your internet connection.");
+        qrFileInput.value = '';
+        return;
+      }
+
+      try {
+        const html5QrCode = new Html5Qrcode("reader");
+        html5QrCode.scanFile(imageFile, false)
+          .then(decodedText => {
+            handleScannedResult(decodedText);
+            try { html5QrCode.clear(); } catch(e) {}
+          })
+          .catch(err => {
+            console.warn("Image file QR decode failed:", err);
+            alert("Could not detect a clear Barcode or QR Code in this image. Please try a clearer picture or scan using camera.");
+            try { html5QrCode.clear(); } catch(e) {}
+          })
+          .finally(() => {
+            qrFileInput.value = '';
+          });
+      } catch (err) {
+        console.warn("Image file scan error:", err);
+        alert("Could not process the selected image file. Please try another image.");
+        qrFileInput.value = '';
+      }
+    });
+  }
+
+  // Initialize camera scanner with robust error handling
+  function initCameraScanner() {
+    const readerDiv = document.getElementById('reader');
+    readerDiv.textContent = '';
+
+    if (typeof Html5Qrcode === 'undefined') {
+      alert("The scanner library is unavailable. Please check your network connection.");
+      stopAndCloseScanner();
+      return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert("Camera scanning requires HTTPS or a modern browser supporting getUserMedia. You can use 'Upload Image File' instead.");
+      stopAndCloseScanner();
+      return;
+    }
+
+    try {
+      html5QrcodeScanner = new Html5Qrcode("reader");
+      const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+      html5QrcodeScanner.start(
+        { facingMode: "environment" },
+        config,
+        onScanSuccess,
+        onScanError
+      ).catch(err => {
+        console.warn("Camera access failed:", err);
+        const errStr = (err && (err.message || err.name || String(err))) || '';
+        if (errStr.includes("NotAllowedError") || errStr.includes("Permission") || errStr.includes("denied")) {
+          alert("Camera permission was denied. Please allow camera access in your browser settings or use 'Upload Image File'.");
+        } else if (errStr.includes("NotFoundError") || errStr.includes("DevicesNotFoundError")) {
+          alert("No camera detected on this device. You can use 'Upload Image File' instead.");
+        } else if (errStr.includes("NotReadableError") || errStr.includes("TrackStartError")) {
+          alert("Camera is in use by another application. Please close other camera apps and retry.");
+        } else {
+          alert("Could not start camera scanner. You can use 'Upload Image File' instead.");
+        }
+        stopAndCloseScanner();
+      });
+    } catch (e) {
+      console.error("Scanner initialization failed:", e);
+      alert("Could not initialize camera scanner. Please use 'Upload Image File' or manual entry.");
+      stopAndCloseScanner();
+    }
+  }
+
+  function onScanSuccess(decodedText, decodedResult) {
+    handleScannedResult(decodedText);
+    stopAndCloseScanner();
+  }
+
+  function onScanError(errorMessage) {
+    // Continuous scan errors are expected while searching frames
+  }
+
+  // Parse and populate scanned result safely using canonical schema and backward-compatible aliases
+  function handleScannedResult(scannedText) {
+    if (typeof scannedText !== 'string') {
+      scannedText = String(scannedText || '');
+    }
+    const trimmed = scannedText.trim();
+    if (!trimmed) return;
+
+    let data = {};
+    let isJson = false;
+
+    // 1. Try parsing JSON format
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        data = parsed;
+        isJson = true;
+      }
+    } catch (e) {
+      isJson = false;
+    }
+
+    // 2. Try parsing Key-Value formats (e.g. "NAME: TV | BRAND: Sony | SERIAL: 12345")
+    if (!isJson && trimmed.includes(':')) {
+      const parts = trimmed.split(/[\|\n;,]/);
+      parts.forEach(part => {
+        const kv = part.split(':');
+        if (kv.length >= 2) {
+          const key = kv[0].trim().toLowerCase();
+          const val = kv.slice(1).join(':').trim();
+          if (key.includes('name') || key === 'product') data.product_name = val;
+          else if (key.includes('brand')) data.brand = val;
+          else if (key.includes('category') || key === 'cat') data.category = val;
+          else if (key.includes('model')) data.model_number = val;
+          else if (key.includes('serial') || key === 'sn') data.serial_number = val;
+          else if (key.includes('invoice') || key === 'inv') data.invoice_number = val;
+          else if (key.includes('purchase_date') || key === 'purchased') data.purchase_date = val;
+          else if (key.includes('warranty') || key.includes('month')) data.warranty_months = parseInt(val, 10) || 12;
+          else if (key.includes('expiry') || key === 'exp') data.warranty_expiry_date = val;
+          else if (key.includes('price')) data.purchase_price = parseFloat(val) || null;
+          else if (key.includes('dealer')) data.dealer_name = val;
+          else if (key.includes('care')) data.customer_care = val;
+          else if (key.includes('centre') || key.includes('center')) data.service_centre = val;
+          else if (key.includes('service_phone')) data.service_phone = val;
+          else if (key.includes('note')) data.notes = val;
+        }
+      });
+    }
+
+    // 3. Fallback for raw barcode (UPC / EAN / Serial number)
+    if (!data.product_name && !data.name && !data.serial_number && !data.serial && !data.model_number && !data.model) {
+      data.serial_number = trimmed;
+      data.model_number = trimmed;
+      data.notes = `Scanned Barcode Data: ${trimmed}`;
+    }
+
+    // Helper to safely coerce values to trimmed strings
+    const str = (v) => (v !== undefined && v !== null ? String(v).trim() : '');
+
+    // Canonical fields with backward compatibility
+    const prodName = str(data.product_name || data.name);
+    const brand = str(data.brand);
+    const category = str(data.category);
+    const model = str(data.model_number || data.model);
+    const serial = str(data.serial_number || data.serial);
+    const invoice = str(data.invoice_number || data.invoice);
+    const purchaseDate = str(data.purchase_date);
+    const warrantyMonths = data.warranty_months !== undefined && data.warranty_months !== null && data.warranty_months !== '' ? String(data.warranty_months) : '';
+    const purchasePrice = data.purchase_price !== undefined && data.purchase_price !== null && data.purchase_price !== '' ? String(data.purchase_price) : '';
+    const dealer = str(data.dealer_name || data.dealer);
+    const care = str(data.customer_care);
+    const serviceCentre = str(data.service_centre);
+    const servicePhone = str(data.service_phone);
+    const extraNotes = str(data.notes);
+    const expiry = str(data.warranty_expiry_date || data.expiry);
+
+    // Populate Form Fields safely via .value
+    if (prodName) document.getElementById('product_name').value = prodName;
+    if (brand) document.getElementById('brand').value = brand;
+    if (category) {
+      const catSelect = document.getElementById('category');
+      for (let i = 0; i < catSelect.options.length; i++) {
+        if (catSelect.options[i].value.toLowerCase() === category.toLowerCase()) {
+          catSelect.selectedIndex = i;
+          break;
+        }
+      }
+    }
+    if (model) document.getElementById('model_number').value = model;
+    if (serial) document.getElementById('serial_number').value = serial;
+    if (invoice) document.getElementById('invoice_number').value = invoice;
+    if (purchaseDate) document.getElementById('purchase_date').value = purchaseDate;
+    if (warrantyMonths) document.getElementById('warranty_months').value = warrantyMonths;
+    if (purchasePrice) document.getElementById('purchase_price').value = purchasePrice;
+    if (dealer) document.getElementById('dealer_name').value = dealer;
+    if (care) document.getElementById('customer_care').value = care;
+    if (serviceCentre) document.getElementById('service_centre').value = serviceCentre;
+    if (servicePhone) document.getElementById('service_phone').value = servicePhone;
+
+    let notesSummary = extraNotes;
+    if (expiry && !notesSummary.includes(expiry)) {
+      notesSummary = (notesSummary ? notesSummary + '\n' : '') + `Warranty Expiry: ${expiry}`;
+    }
+    if (notesSummary) {
+      const currentNotes = document.getElementById('notes').value.trim();
+      document.getElementById('notes').value = currentNotes ? `${currentNotes}\n${notesSummary}` : notesSummary;
+    }
+
+    // Visual feedback toast - safely construct DOM using textContent to prevent XSS
+    const alertBox = document.getElementById('scanStatusAlert');
+    const msgBox = document.getElementById('scanStatusMsg');
+    msgBox.textContent = '';
+
+    const strongEl = document.createElement('strong');
+    strongEl.textContent = 'Scanned Code Decoded!';
+
+    const emEl = document.createElement('em');
+    emEl.textContent = scannedText;
+
+    msgBox.appendChild(strongEl);
+    msgBox.appendChild(document.createTextNode(' Form fields updated with: '));
+    msgBox.appendChild(emEl);
+
+    alertBox.style.display = 'flex';
+    alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // Canonical Sample Products for testing QR code generation & scanning
+  const sampleProducts = {
+    bike: {
+      product_name: "YZF R15 V4 Motorcycle",
+      brand: "Yamaha",
+      category: "Bike / Motorcycle",
+      model_number: "R15-V4-RACING-BLUE",
+      serial_number: "CHASSIS-ME1RG-99201",
+      invoice_number: "INV-YAM-2026-881",
+      purchase_date: "2026-01-15",
+      warranty_months: 60,
+      warranty_expiry_date: "2031-01-15",
+      purchase_price: 2200.00,
+      dealer_name: "Yamaha Authorized Mobility Showroom",
+      customer_care: "1800-120-9800",
+      service_centre: "Central Yamaha Service Care, Bay 4",
+      service_phone: "+1 800-555-BIKE",
+      notes: "5 Years / 50,000 km manufacturer warranty including 4 free services."
+    },
+    car: {
+      product_name: "City ZX i-VTEC Sedan",
+      brand: "Honda",
+      category: "Car / Four-Wheeler",
+      model_number: "CITY-ZX-CVT-2026",
+      serial_number: "VIN-HONDA-77192083",
+      invoice_number: "INV-HON-55210",
+      purchase_date: "2026-02-10",
+      warranty_months: 36,
+      warranty_expiry_date: "2029-02-10",
+      purchase_price: 18500.00,
+      dealer_name: "Honda Prime Automobiles",
+      customer_care: "1800-113-121",
+      service_centre: "Honda Care Auto Service Workshop",
+      service_phone: "+1 800-555-CARS",
+      notes: "3 Years unlimited km warranty + Roadside Assistance package."
+    },
+    health: {
+      product_name: "Automatic Upper Arm BP Monitor HEM-7121",
+      brand: "Omron",
+      category: "Health Device / Medical Equipment",
+      model_number: "HEM-7121-IN",
+      serial_number: "SN-OMR-992018",
+      invoice_number: "INV-MED-4410",
+      purchase_date: "2026-03-01",
+      warranty_months: 36,
+      warranty_expiry_date: "2029-03-01",
+      purchase_price: 45.00,
+      dealer_name: "Apollo Pharmacy / HealthStore",
+      customer_care: "1800-419-0492",
+      service_centre: "Omron Healthcare Service Desk",
+      service_phone: "+1 800-HEALTH-01",
+      notes: "3 Years extended calibration warranty. Medical device registration ID: MD-9921."
+    },
+    tv: {
+      product_name: "Bravia XR 55-Inch 4K OLED TV",
+      brand: "Sony",
+      category: "TV / Display",
+      model_number: "XR-55A80L",
+      serial_number: "SN-SNY-9920182",
+      invoice_number: "INV-SONY-4491",
+      purchase_date: "2026-04-20",
+      warranty_months: 24,
+      warranty_expiry_date: "2028-04-20",
+      purchase_price: 1499.00,
+      dealer_name: "Sony Center",
+      customer_care: "1800-103-7799",
+      service_centre: "Sony Authorized Service Center",
+      service_phone: "+1 800-555-SONY",
+      notes: "Includes 2 year extended panel warranty."
+    }
+  };
+
+  // Render real QR code into #demoQrCanvasWrapper using canonical schema
+  function renderSampleQr(type) {
+    const item = sampleProducts[type];
+    if (!item) return;
+
+    const wrapper = document.getElementById('demoQrCanvasWrapper');
+    wrapper.textContent = '';
+
+    // Canonical payload with backward compatible aliases
+    const payload = Object.assign({}, item, {
+      name: item.product_name,
+      model: item.model_number,
+      serial: item.serial_number,
+      expiry: item.warranty_expiry_date
+    });
+    const jsonStr = JSON.stringify(payload);
+
+    if (typeof QRCode === 'undefined') {
+      const errBox = document.createElement('div');
+      errBox.className = 'alert warning';
+      errBox.style.margin = '0.5rem 0';
+      errBox.textContent = 'QRCode library unavailable (offline or CDN blocked). Click "Apply to Form" below to populate details directly.';
+      wrapper.appendChild(errBox);
+    } else {
+      const qrDiv = document.createElement('div');
+      qrDiv.id = 'demoQrCodeTarget';
+      qrDiv.style.padding = '0.5rem';
+      qrDiv.style.background = '#ffffff';
+      qrDiv.style.border = '1px solid var(--border)';
+      qrDiv.style.borderRadius = '8px';
+      qrDiv.style.display = 'inline-block';
+      wrapper.appendChild(qrDiv);
+
+      try {
+        new QRCode(qrDiv, {
+          text: jsonStr,
+          width: 160,
+          height: 160,
+          colorDark: "#0f172a",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        console.warn("QRCode rendering error:", e);
+      }
+    }
+
+    const infoDiv = document.createElement('div');
+    infoDiv.style.marginTop = '0.75rem';
+
+    const titleEl = document.createElement('div');
+    titleEl.style.fontWeight = '600';
+    titleEl.style.color = 'var(--primary)';
+    titleEl.textContent = item.product_name;
+
+    const subEl = document.createElement('div');
+    subEl.style.fontSize = '0.82rem';
+    subEl.style.color = 'var(--text-muted)';
+    subEl.style.marginBottom = '0.75rem';
+    subEl.textContent = `${item.brand} • ${item.category} (SN: ${item.serial_number})`;
+
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'button button-primary button-small';
+    applyBtn.textContent = 'Apply to Form';
+    applyBtn.addEventListener('click', function() {
+      handleScannedResult(jsonStr);
+      demoQrModal.classList.remove('active');
+    });
+
+    infoDiv.appendChild(titleEl);
+    infoDiv.appendChild(subEl);
+    infoDiv.appendChild(applyBtn);
+    wrapper.appendChild(infoDiv);
+  }
+
+  // Open demo modal and display initial sample QR
+  if (demoQrBtn) {
+    demoQrBtn.addEventListener('click', function() {
+      demoQrModal.classList.add('active');
+      document.querySelectorAll('.sample-product-btn').forEach(b => b.classList.remove('button-primary'));
+      const firstBtn = document.querySelector('.sample-product-btn[data-sample="bike"]');
+      if (firstBtn) firstBtn.classList.add('button-primary');
+      renderSampleQr('bike');
+    });
+  }
+
+  if (closeDemoQrModal) {
+    closeDemoQrModal.addEventListener('click', function() {
+      demoQrModal.classList.remove('active');
+    });
+  }
+
+  document.querySelectorAll('.sample-product-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.sample-product-btn').forEach(b => b.classList.remove('button-primary'));
+      this.classList.add('button-primary');
+      const sampleKey = this.getAttribute('data-sample');
+      if (sampleKey) {
+        renderSampleQr(sampleKey);
+      }
+    });
+  });
+</script>
+{% endblock %}

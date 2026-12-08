@@ -1,0 +1,29 @@
+[Unit]
+Description=WarrantyVault Daily Warranty Expiry Reminder Service
+Documentation=https://github.com/warrantyvault/warrantyvault
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+User=appuser
+Group=appuser
+WorkingDirectory=/opt/warrantyvault
+EnvironmentFile=-/opt/warrantyvault/.env
+Environment=TZ=Asia/Kolkata
+Environment=REMINDER_TIMEZONE=Asia/Kolkata
+ExecStart=/opt/warrantyvault/scripts/cron/run_reminders_cron.sh
+StandardOutput=append:/opt/warrantyvault/logs/reminders.log
+StandardError=append:/opt/warrantyvault/logs/reminders.log
+TimeoutStartSec=300
+
+# Security Sandboxing & Hardening
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=read-only
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+
+[Install]
+WantedBy=multi-user.target
+

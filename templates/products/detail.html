@@ -1,0 +1,679 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.product_name }} — Warranty Details{% endblock %}
+
+{% block content %}
+<div class="asset-detail-page">
+
+  <!-- =========================================================================
+       SECTION A: Product Header & Breadcrumb Navigation
+       ========================================================================= -->
+  <div class="asset-detail-header-card">
+    <div class="asset-nav-breadcrumb">
+      <a href="{{ url_for('products.list_products') }}" class="asset-nav-link">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back to Products
+      </a>
+      <span style="color:var(--text-muted);">&bull;</span>
+      <span style="color:var(--text-muted);">Asset Details</span>
+    </div>
+
+    <div class="asset-header-main">
+      <div class="asset-identity-block">
+        <div class="asset-title-row">
+          <h1 class="asset-heading">{{ product.product_name }}</h1>
+          {% set badge, badge_class = product.status_badge %}
+          <span class="status-indicator-badge status-{{ product.warranty_status }}">
+            <span class="status-dot"></span>
+            {{ badge }}
+          </span>
+        </div>
+
+        <div class="asset-tags-row">
+          <span class="asset-brand-badge">{{ product.brand }}</span>
+          <span class="asset-category-badge">{{ product.category }}</span>
+          <span class="asset-serial-tag">Model: {{ product.model_number or '—' }}</span>
+          <span class="asset-serial-tag">Serial: {{ product.serial_number or '—' }}</span>
+        </div>
+      </div>
+
+      <div class="asset-header-actions">
+        <a href="{{ url_for('products.edit_product', product_id=product.id) }}" class="button button-secondary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          </svg>
+          Edit Product
+        </a>
+        <a href="{{ url_for('service.history', product_id=product.id) }}" class="button button-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+          </svg>
+          Service History ({{ product.service_count }})
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       Two-Column Responsive Asset Management Grid
+       ========================================================================= -->
+  <div class="asset-detail-grid">
+
+    <!-- LEFT COLUMN: Primary Details, Media, Warranty Timeline, Service History -->
+    <div class="asset-detail-primary">
+
+      <!-- SECTION B: Product Photograph or Neutral SVG Placeholder -->
+      <div class="asset-card">
+        <div class="asset-card-header">
+          <h2 class="asset-card-title">
+            <svg class="asset-card-title-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            Product Photograph
+          </h2>
+          {% if product.product_image %}
+            <a href="{{ url_for('products.get_attachment', product_id=product.id, file_type='image') }}" target="_blank" class="button button-secondary button-small">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+              View Full Size
+            </a>
+          {% endif %}
+        </div>
+        <div class="asset-card-body">
+          <div class="asset-media-container">
+            {% if product.product_image %}
+              <img src="{{ url_for('products.get_attachment', product_id=product.id, file_type='image') }}" 
+                   alt="{{ product.product_name }}" 
+                   class="asset-media-image"
+                   loading="lazy">
+            {% else %}
+              <div class="asset-media-placeholder">
+                <svg class="asset-media-placeholder-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                  <line x1="8" y1="21" x2="16" y2="21"></line>
+                  <line x1="12" y1="17" x2="12" y2="21"></line>
+                </svg>
+                <span style="font-weight:600; color:var(--text-main);">No Photograph Attached</span>
+                <span style="font-size:0.8rem;">You can upload a product photo by editing this record.</span>
+              </div>
+            {% endif %}
+          </div>
+          {% if not product.product_image %}
+            <div class="asset-media-footer">
+              <span style="color:var(--text-muted);">Visual asset verification</span>
+              <a href="{{ url_for('products.edit_product', product_id=product.id) }}" style="font-size:0.85rem; font-weight:600;">Upload Photo &rarr;</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- SECTION C: Warranty Overview & Visual Timeline -->
+      <div class="asset-card">
+        <div class="asset-card-header">
+          <h2 class="asset-card-title">
+            <svg class="asset-card-title-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            Warranty Coverage Overview
+          </h2>
+          <span class="status-indicator-badge status-{{ product.warranty_status }}">
+            <span class="status-dot"></span>
+            {{ badge }}
+          </span>
+        </div>
+        <div class="asset-card-body">
+          <!-- 4-Box Key Metrics Grid -->
+          <div class="warranty-metric-grid">
+            <div class="warranty-metric-box">
+              <div class="metric-label">Purchase Date</div>
+              <div class="metric-value">
+                {{ product.purchase_date.strftime('%d %b %Y') if product.purchase_date else 'N/A' }}
+              </div>
+            </div>
+            <div class="warranty-metric-box">
+              <div class="metric-label">Warranty Duration</div>
+              <div class="metric-value">{{ product.warranty_months }} Months</div>
+            </div>
+            <div class="warranty-metric-box">
+              <div class="metric-label">Warranty Expiry Date</div>
+              <div class="metric-value">
+                {{ product.warranty_expiry_date.strftime('%d %b %Y') if product.warranty_expiry_date else 'N/A' }}
+              </div>
+            </div>
+            <div class="warranty-metric-box">
+              <div class="metric-label">Remaining Coverage</div>
+              <div class="metric-value status-{{ product.warranty_status }}">
+                {% if product.days_remaining is not none %}
+                  {% if product.days_remaining > 0 %}
+                    {{ product.days_remaining }} days left
+                  {% elif product.days_remaining == 0 %}
+                    Expires today
+                  {% else %}
+                    Expired ({{ product.days_remaining|abs }}d ago)
+                  {% endif %}
+                {% else %}
+                  Unknown
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Warranty Timeline Progress Bar -->
+          {% if product.purchase_date and product.warranty_expiry_date %}
+            {% set total_days = (product.warranty_expiry_date - product.purchase_date).days %}
+            {% if total_days > 0 %}
+              {% set days_left = product.days_remaining if product.days_remaining is not none else 0 %}
+              {% if days_left <= 0 %}
+                {% set pct = 100 %}
+                {% set elapsed_days = total_days %}
+              {% else %}
+                {% set elapsed_days = total_days - days_left %}
+                {% if elapsed_days <= 0 %}
+                  {% set pct = 0 %}
+                  {% set elapsed_days = 0 %}
+                {% else %}
+                  {% set pct = [((elapsed_days / total_days) * 100)|round|int, 100]|min %}
+                {% endif %}
+              {% endif %}
+
+              <div class="warranty-timeline-card">
+                <div class="timeline-header-info">
+                  <span>Coverage Lifecycle</span>
+                  <span>
+                    {% if product.warranty_status == 'expired' %}
+                      100% Elapsed
+                    {% else %}
+                      {{ pct }}% Elapsed ({{ elapsed_days }} of {{ total_days }} days)
+                    {% endif %}
+                  </span>
+                </div>
+
+                <div class="timeline-progress-track">
+                  <div class="timeline-progress-fill status-{{ product.warranty_status }}" style="width: {{ pct }}%;"></div>
+                </div>
+
+                <div class="timeline-milestones-row">
+                  <span><strong>Start:</strong> {{ product.purchase_date.strftime('%d %b %Y') }}</span>
+                  <span>
+                    {% if product.warranty_status == 'expired' %}
+                      <span style="color:#dc2626; font-weight:600;">Coverage Expired</span>
+                    {% elif product.warranty_status == 'expiring_soon' %}
+                      <span style="color:#d97706; font-weight:600;">Expiring Soon</span>
+                    {% else %}
+                      <span style="color:#059669; font-weight:600;">Active Policy</span>
+                    {% endif %}
+                  </span>
+                  <span><strong>Expiry:</strong> {{ product.warranty_expiry_date.strftime('%d %b %Y') }}</span>
+                </div>
+              </div>
+            {% endif %}
+          {% else %}
+            <div class="empty-state-mini">
+              <p class="empty-state-mini-text" style="margin:0;">
+                Warranty timeline visualization is unavailable because valid purchase and expiry dates are not set.
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- SECTION D: Purchase Information & Invoice Document -->
+      <div class="asset-card">
+        <div class="asset-card-header">
+          <h2 class="asset-card-title">
+            <svg class="asset-card-title-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            Purchase Details &amp; Invoice Document
+          </h2>
+        </div>
+        <div class="asset-card-body">
+          <div class="spec-key-value-list" style="margin-bottom:1.25rem;">
+            <div class="spec-key-value-item">
+              <span class="spec-key">Purchase Price:</span>
+              <span class="spec-val">
+                {{ '₹ {:,.2f}'.format(product.purchase_price) if product.purchase_price is not none and product.purchase_price > 0 else '—' }}
+              </span>
+            </div>
+            <div class="spec-key-value-item">
+              <span class="spec-key">Invoice / Bill Number:</span>
+              <span class="spec-val">{{ product.invoice_number or '—' }}</span>
+            </div>
+            <div class="spec-key-value-item">
+              <span class="spec-key">Dealer / Retail Store:</span>
+              <span class="spec-val">{{ product.dealer_name or '—' }}</span>
+            </div>
+            <div class="spec-key-value-item">
+              <span class="spec-key">Purchase Date:</span>
+              <span class="spec-val">
+                {{ product.purchase_date.strftime('%d %b %Y') if product.purchase_date else '—' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Document Attachment Box -->
+          <div class="invoice-attachment-box">
+            <div class="invoice-preview-details">
+              <div class="invoice-icon-badge">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </div>
+              <div>
+                {% if product.invoice_document %}
+                  <div style="font-weight:700; color:var(--text-main); font-size:0.95rem;">
+                    Purchase Invoice Attached
+                  </div>
+                  <div style="font-size:0.8rem; color:var(--text-muted);">
+                    File: {{ product.invoice_document.split('_')[-1] if '_' in product.invoice_document else product.invoice_document }}
+                  </div>
+                {% else %}
+                  <div style="font-weight:600; color:var(--text-main); font-size:0.92rem;">
+                    No Invoice Attached
+                  </div>
+                  <div style="font-size:0.8rem; color:var(--text-muted);">
+                    Upload an official invoice or receipt to verify warranty claims.
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="invoice-actions-group">
+              {% if product.invoice_document %}
+                <a href="{{ url_for('products.get_attachment', product_id=product.id, file_type='invoice') }}" 
+                   target="_blank" 
+                   class="button button-primary button-small">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  View Invoice
+                </a>
+                <a href="{{ url_for('products.get_attachment', product_id=product.id, file_type='invoice', download='1') }}" 
+                   class="button button-secondary button-small">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  Download
+                </a>
+              {% else %}
+                <a href="{{ url_for('products.edit_product', product_id=product.id) }}" class="button button-secondary button-small">
+                  Attach Invoice
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION F: Service & Repair History Timeline -->
+      <div class="asset-card">
+        <div class="asset-card-header">
+          <h2 class="asset-card-title">
+            <svg class="asset-card-title-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 14 14"></polyline>
+            </svg>
+            Service &amp; Repair History
+          </h2>
+          <a href="{{ url_for('service.history', product_id=product.id) }}" class="button button-secondary button-small">
+            Manage Service Logs
+          </a>
+        </div>
+        <div class="asset-card-body">
+          {% set records = product.service_history|sort(attribute='service_date', reverse=True) %}
+          {% if records %}
+            <div class="service-history-timeline">
+              {% for record in records %}
+                <div class="service-history-item">
+                  <div class="service-timeline-node"></div>
+                  <div class="service-item-card">
+                    <div class="service-item-header">
+                      <div class="service-item-date">
+                        {{ record.service_date.strftime('%d %b %Y') }}
+                      </div>
+                      <span class="badge {% if record.status == 'Completed' %}success{% elif record.status == 'In Progress' %}warning{% elif record.status == 'Cancelled' %}danger{% else %}secondary{% endif %}">
+                        {{ record.status }}
+                      </span>
+                    </div>
+
+                    <div class="service-item-issue">
+                      {{ record.issue }}
+                    </div>
+
+                    <div class="service-item-meta">
+                      {% if record.technician %}
+                        <span class="service-meta-entry">
+                          <strong>Technician:</strong> {{ record.technician }}
+                        </span>
+                      {% endif %}
+                      <span class="service-meta-entry">
+                        <strong>Cost:</strong> 
+                        {% if record.repair_cost and record.repair_cost > 0 %}
+                          ₹ {{ '{:,.2f}'.format(record.repair_cost) }}
+                        {% else %}
+                          Under Warranty (₹ 0.00)
+                        {% endif %}
+                      </span>
+                      {% if record.remarks %}
+                        <span class="service-meta-entry" style="width:100%;">
+                          <strong>Remarks:</strong> {{ record.remarks }}
+                        </span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <!-- Useful Empty State -->
+            <div class="empty-state-mini">
+              <svg class="empty-state-mini-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+              </svg>
+              <h3 class="empty-state-mini-title">No Service Records Logged</h3>
+              <p class="empty-state-mini-text">
+                Keep a complete maintenance record for repairs, routine servicing, and parts replacement.
+              </p>
+              <a href="{{ url_for('service.history', product_id=product.id) }}" class="button button-primary button-small">
+                Add Service Record
+              </a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN: Support Contacts, Specs, Passport, Danger Zone -->
+    <div class="asset-detail-sidebar">
+
+      <!-- SECTION E: Dealer & Service Centre Information -->
+      <div class="asset-card">
+        <div class="asset-card-header">
+          <h2 class="asset-card-title">
+            <svg class="asset-card-title-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+            Vendor &amp; Support Contacts
+          </h2>
+        </div>
+        <div class="asset-card-body">
+          {% set has_support = product.dealer_phone or product.customer_care or product.service_centre or product.service_phone %}
+          {% if has_support %}
+            <div class="spec-key-value-list">
+              {% if product.dealer_name %}
+                <div class="spec-key-value-item">
+                  <span class="spec-key">Dealer:</span>
+                  <span class="spec-val">{{ product.dealer_name }}</span>
+                </div>
+              {% endif %}
+              {% if product.dealer_phone %}
+                <div class="spec-key-value-item">
+                  <span class="spec-key">Dealer Phone:</span>
+                  <span class="spec-val">
+                    <a href="tel:{{ product.dealer_phone }}">{{ product.dealer_phone }}</a>
+                  </span>
+                </div>
+              {% endif %}
+              {% if product.customer_care %}
+                <div class="spec-key-value-item">
+                  <span class="spec-key">Customer Care:</span>
+                  <span class="spec-val">
+                    <a href="tel:{{ product.customer_care }}">{{ product.customer_care }}</a>
+                  </span>
+                </div>
+              {% endif %}
+              {% if product.service_phone %}
+                <div class="spec-key-value-item">
+                  <span class="spec-key">Service Phone:</span>
+                  <span class="spec-val">
+                    <a href="tel:{{ product.service_phone }}">{{ product.service_phone }}</a>
+                  </span>
+                </div>
+              {% endif %}
+              {% if product.service_centre %}
+                <div class="spec-key-value-item" style="flex-direction:column; align-items:flex-start; gap:0.25rem;">
+                  <span class="spec-key">Service Centre Address:</span>
+                  <span class="spec-val" style="text-align:left; max-width:100%;">{{ product.service_centre }}</span>
+                </div>
+              {% endif %}
+            </div>
+          {% else %}
+            <div class="empty-state-mini">
+              <p class="empty-state-mini-text" style="margin:0;">
+                No dealer or service centre contact information registered for this asset.
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- SECTION G: Notes & System Metadata -->
+      <div class="asset-card">
+        <div class="asset-card-header">
+          <h2 class="asset-card-title">
+            <svg class="asset-card-title-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            Notes &amp; Asset Metadata
+          </h2>
+        </div>
+        <div class="asset-card-body">
+          <div style="margin-bottom:1rem;">
+            <div class="metric-label" style="margin-bottom:0.35rem;">Product Notes</div>
+            <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:0.85rem; font-size:0.9rem; color:var(--text-main); line-height:1.5;">
+              {{ product.notes or 'No additional notes provided.' }}
+            </div>
+          </div>
+
+          <div class="spec-key-value-list">
+            <div class="spec-key-value-item">
+              <span class="spec-key">System Asset ID:</span>
+              <span class="spec-val" style="font-family:monospace;">WV-PROD-{{ product.id }}</span>
+            </div>
+            <div class="spec-key-value-item">
+              <span class="spec-key">Registration Date:</span>
+              <span class="spec-val">
+                {{ product.created_at.strftime('%d %b %Y, %I:%M %p') if product.created_at else '—' }}
+              </span>
+            </div>
+            <div class="spec-key-value-item">
+              <span class="spec-key">Category:</span>
+              <span class="spec-val">{{ product.category }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION H: Digital Product Passport (QR Code & Barcode) -->
+      <div class="asset-card">
+        <div class="asset-card-header">
+          <h2 class="asset-card-title">
+            <svg class="asset-card-title-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            Digital Product Passport
+          </h2>
+        </div>
+        <div class="asset-card-body passport-card-content">
+          <p style="font-size:0.82rem; color:var(--text-muted); margin:0 0 0.5rem 0;">
+            Scan tag for instant mobile warranty lookup and repair logging.
+          </p>
+
+          <div id="productQrCanvas"></div>
+
+          <div style="margin: 0.5rem 0;">
+            <button type="button" id="downloadQrBtn" class="button button-secondary button-small">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Download QR Tag
+            </button>
+          </div>
+
+          <svg id="productBarcodeSvg"></svg>
+
+          <div style="margin-top:0.75rem; font-size:0.8rem; font-family:monospace; color:var(--text-muted);">
+            Tag ID: WV-PROD-{{ product.id }}
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION I: Danger Zone / Delete Asset Record -->
+      <div class="asset-card danger-zone-card">
+        <div class="asset-card-header danger-zone-header">
+          <h2 class="asset-card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            Asset Management Actions
+          </h2>
+        </div>
+        <div class="asset-card-body danger-zone-body">
+          <div>
+            <div style="font-weight:700; font-size:0.92rem; color:var(--text-main); margin-bottom:0.25rem;">
+              Delete Asset Record
+            </div>
+            <p class="danger-zone-text">
+              Permanently remove this product, attached documents, and service history.
+            </p>
+          </div>
+          <form method="post" action="{{ url_for('products.delete_product', product_id=product.id) }}"
+                data-confirm="Are you sure you want to delete this product? This action cannot be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="button button-danger button-small">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Delete Product
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+  document.addEventListener('DOMContentLoaded', function() {
+    // Generate QR Code containing product payload (canonical schema + backward compatible aliases)
+    const qrPayload = JSON.stringify({
+      id: {{ product.id }},
+      product_name: {{ product.product_name|tojson }},
+      name: {{ product.product_name|tojson }},
+      brand: {{ product.brand|tojson }},
+      category: {{ product.category|tojson }},
+      model_number: {{ (product.model_number or '')|tojson }},
+      model: {{ (product.model_number or '')|tojson }},
+      serial_number: {{ (product.serial_number or '')|tojson }},
+      serial: {{ (product.serial_number or '')|tojson }},
+      invoice_number: {{ (product.invoice_number or '')|tojson }},
+      purchase_date: {{ (product.purchase_date.strftime('%Y-%m-%d') if product.purchase_date else '')|tojson }},
+      warranty_months: {{ product.warranty_months or 12 }},
+      warranty_expiry_date: {{ (product.warranty_expiry_date.strftime('%Y-%m-%d') if product.warranty_expiry_date else '')|tojson }},
+      expiry: {{ (product.warranty_expiry_date.strftime('%Y-%m-%d') if product.warranty_expiry_date else '')|tojson }},
+      purchase_price: {{ product.purchase_price if product.purchase_price is not none else 'null' }},
+      dealer_name: {{ (product.dealer_name or '')|tojson }},
+      customer_care: {{ (product.customer_care or '')|tojson }},
+      service_centre: {{ (product.service_centre or '')|tojson }},
+      service_phone: {{ (product.service_phone or '')|tojson }},
+      notes: {{ (product.notes or '')|tojson }}
+    });
+
+    const qrContainer = document.getElementById('productQrCanvas');
+    if (qrContainer && typeof QRCode !== 'undefined') {
+      const tempDiv = document.createElement('div');
+      new QRCode(tempDiv, {
+        text: qrPayload,
+        width: 180,
+        height: 180,
+        colorDark : "#0f172a",
+        colorLight : "#ffffff",
+        correctLevel : QRCode.CorrectLevel.M
+      });
+      // Draw onto a canvas with a standard white quiet zone (margin) for optical/file scan robustness
+      setTimeout(function() {
+        const sourceCanvas = tempDiv.querySelector('canvas');
+        if (sourceCanvas) {
+          const paddedCanvas = document.createElement('canvas');
+          const padding = 16;
+          paddedCanvas.width = sourceCanvas.width + (padding * 2);
+          paddedCanvas.height = sourceCanvas.height + (padding * 2);
+          const ctx = paddedCanvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, paddedCanvas.width, paddedCanvas.height);
+          ctx.drawImage(sourceCanvas, padding, padding);
+          paddedCanvas.style.maxWidth = '100%';
+          paddedCanvas.style.height = 'auto';
+          paddedCanvas.style.borderRadius = '8px';
+          qrContainer.appendChild(paddedCanvas);
+        } else {
+          qrContainer.appendChild(tempDiv.firstChild);
+        }
+      }, 50);
+    }
+
+    const dlBtn = document.getElementById('downloadQrBtn');
+    if (dlBtn) {
+      dlBtn.addEventListener('click', function() {
+        const canvas = qrContainer.querySelector('canvas');
+        if (canvas) {
+          const link = document.createElement('a');
+          link.download = `wv-product-{{ product.id }}-qr.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        }
+      });
+    }
+
+    // Generate Barcode using serial number or product ID
+    const barcodeCode = {{ (product.serial_number or product.model_number or ('WV-' ~ product.id))|tojson }};
+    if (typeof JsBarcode !== 'undefined') {
+      try {
+        JsBarcode("#productBarcodeSvg", barcodeCode, {
+          format: "CODE128",
+          lineColor: "#0f172a",
+          width: 1.5,
+          height: 40,
+          displayValue: true,
+          fontSize: 12
+        });
+      } catch (e) {
+        console.warn("Could not generate JsBarcode", e);
+      }
+    }
+  });
+</script>
+{% endblock %}

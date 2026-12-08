@@ -1,0 +1,450 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit {{ product.product_name }} — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="product-form-container">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Edit Product Details</h1>
+      <div class="page-subtitle">Update asset information, warranty parameters, and attachments for {{ product.brand }} {{ product.product_name }}.</div>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <a href="{{ url_for('products.detail', product_id=product.id) }}" class="button button-secondary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        View Details
+      </a>
+      <a href="{{ url_for('products.list_products') }}" class="button button-secondary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back to Products
+      </a>
+    </div>
+  </div>
+
+  <!-- Form Guidance Banner -->
+  <div class="form-intro-banner">
+    <div>Fields marked with <span class="required-star">*</span> are required for warranty tracking.</div>
+    <div style="font-weight:600; color:var(--primary); font-family:monospace;">Asset ID: WV-PROD-{{ product.id }}</div>
+  </div>
+
+  <form method="post" id="editProductForm" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <!-- SECTION A: Basic Product Information -->
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <h2 class="form-section-title">
+          <svg class="form-section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          1. Basic Product Information
+        </h2>
+        <p class="form-section-subtitle">Specify primary product identity, branding, and device identification numbers.</p>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="product_name">Product Name <span class="required-star">*</span></label>
+          <input type="text" id="product_name" name="product_name" value="{{ request.form.get('product_name', product.product_name) }}" required>
+          <span class="field-helper">Official model name or description.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="brand">Brand / Manufacturer <span class="required-star">*</span></label>
+          <input type="text" id="brand" name="brand" value="{{ request.form.get('brand', product.brand) }}" required>
+          <span class="field-helper">Original equipment manufacturer name.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="category">Category <span class="required-star">*</span></label>
+          <select id="category" name="category" required>
+            <option value="">Select category...</option>
+            {% for item in categories %}
+              <option value="{{ item }}" {% if item == request.form.get('category', product.category) %}selected{% endif %}>{{ item }}</option>
+            {% endfor %}
+          </select>
+          <span class="field-helper">Asset classification for filtering and audits.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="model_number">Model Number</label>
+          <input type="text" id="model_number" name="model_number" value="{{ request.form.get('model_number', product.model_number or '') }}">
+          <span class="field-helper">Found on box label or device sticker.</span>
+        </div>
+
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="serial_number">Serial Number / Barcode ID</label>
+          <input type="text" id="serial_number" name="serial_number" value="{{ request.form.get('serial_number', product.serial_number or '') }}">
+          <span class="field-helper">Unique serial identifier for warranty claims and service history.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION B: Purchase & Warranty Coverage Information -->
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <h2 class="form-section-title">
+          <svg class="form-section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          2. Purchase &amp; Warranty Coverage
+        </h2>
+        <p class="form-section-subtitle">Set policy terms, purchase date, duration, and retail acquisition values.</p>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="purchase_date">Purchase Date <span class="required-star">*</span></label>
+          <input type="date" id="purchase_date" name="purchase_date" value="{{ request.form.get('purchase_date', product.purchase_date.isoformat() if product.purchase_date else '') }}" required>
+          <span class="field-helper">Date of invoice / billing receipt. Cannot be a future date.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="warranty_months">Warranty Period (Months) <span class="required-star">*</span></label>
+          <input type="number" id="warranty_months" name="warranty_months" min="0" max="1200" value="{{ request.form.get('warranty_months', product.warranty_months) }}" required>
+          <div id="warranty_expiry_preview" class="warranty-calc-pill" style="display:none;"></div>
+          <span class="field-helper">Standard manufacturer or extended warranty term in months.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="purchase_price">Purchase Price ($ / ₹)</label>
+          <input type="number" step="0.01" min="0" id="purchase_price" name="purchase_price" value="{{ request.form.get('purchase_price', product.purchase_price or '') }}" placeholder="0.00">
+          <span class="field-helper">Total amount paid including taxes.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="invoice_number">Invoice / Bill Number</label>
+          <input type="text" id="invoice_number" name="invoice_number" value="{{ request.form.get('invoice_number', product.invoice_number or '') }}" placeholder="e.g. INV-2026-9921">
+          <span class="field-helper">Reference number from the purchase receipt.</span>
+        </div>
+
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="dealer_name">Dealer / Retail Store Name</label>
+          <input type="text" id="dealer_name" name="dealer_name" value="{{ request.form.get('dealer_name', product.dealer_name or '') }}" placeholder="e.g. BestBuy, Amazon, Croma, Official Store">
+          <span class="field-helper">Authorized retailer, dealership, or e-commerce merchant.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION C: Dealer & Support Information -->
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <h2 class="form-section-title">
+          <svg class="form-section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          3. Dealer &amp; Service Centre Contacts
+        </h2>
+        <p class="form-section-subtitle">Store direct support and authorized repair centre contact numbers for fast claims.</p>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="dealer_phone">Dealer Phone</label>
+          <input type="text" id="dealer_phone" name="dealer_phone" value="{{ request.form.get('dealer_phone', product.dealer_phone or '') }}" placeholder="e.g. +1 800-555-0199">
+          <span class="field-helper">Store support or customer service phone.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="customer_care">Customer Care Toll-Free</label>
+          <input type="text" id="customer_care" name="customer_care" value="{{ request.form.get('customer_care', product.customer_care or '') }}" placeholder="e.g. 1800-123-4567">
+          <span class="field-helper">Manufacturer official helpline.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="service_phone">Service Centre Phone</label>
+          <input type="text" id="service_phone" name="service_phone" value="{{ request.form.get('service_phone', product.service_phone or '') }}" placeholder="e.g. +1 800-555-0200">
+          <span class="field-helper">Direct phone for maintenance or scheduling.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="service_centre">Authorized Service Centre Address</label>
+          <input type="text" id="service_centre" name="service_centre" value="{{ request.form.get('service_centre', product.service_centre or '') }}" placeholder="e.g. 123 Tech Park, 4th Floor">
+          <span class="field-helper">Physical location of authorized warranty workshop.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION D: Product Documents & Image Uploads -->
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <h2 class="form-section-title">
+          <svg class="form-section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          4. Manage Attachments &amp; Documents
+        </h2>
+        <p class="form-section-subtitle">Review existing files, replace attachments, or upload new original receipts (Up to 16 MB each).</p>
+      </div>
+
+      <div class="form-grid-2">
+        <!-- Product Photo Field -->
+        <div class="form-group">
+          <label for="product_image_input">Product Photograph</label>
+
+          {% if product.product_image %}
+            <div class="existing-file-preview-card">
+              <div class="existing-file-info">
+                <img src="{{ url_for('products.get_attachment', product_id=product.id, file_type='image') }}" 
+                     alt="Product Photo" 
+                     class="existing-file-thumbnail">
+                <div>
+                  <div style="font-weight:600; font-size:0.88rem; color:var(--text-main);">Current Photo Attached</div>
+                  <a href="{{ url_for('products.get_attachment', product_id=product.id, file_type='image') }}" target="_blank" style="font-size:0.8rem;">View Full Image &rarr;</a>
+                </div>
+              </div>
+              <label class="file-remove-checkbox">
+                <input type="checkbox" name="remove_product_image" value="1" style="width:auto; margin:0;">
+                Remove current photo
+              </label>
+            </div>
+          {% endif %}
+
+          <div class="file-dropzone-box" id="product_image_dropzone">
+            <svg class="file-dropzone-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <div class="file-dropzone-label">
+              {% if product.product_image %}Click to upload new replacement photo{% else %}Click to select photo{% endif %}
+            </div>
+            <div class="file-dropzone-limits">PNG, JPG, JPEG, GIF, WEBP • Max 16 MB</div>
+          </div>
+          <input type="file" name="product_image" accept="image/png,image/jpeg,image/gif,image/webp" id="product_image_input" style="display:none;">
+
+          <div id="product_image_preview" style="margin-top:0.75rem; display:none;">
+            <div style="font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:0.25rem;">New Selected Photo Preview:</div>
+            <img id="img_preview_el" src="#" alt="Preview" style="max-height:120px; border-radius:8px; border:1px solid var(--border); object-fit:contain;">
+            <div id="img_file_details" style="font-size:0.78rem; color:var(--text-muted); margin-top:0.25rem;"></div>
+          </div>
+        </div>
+
+        <!-- Invoice / Bill Document Field -->
+        <div class="form-group">
+          <label for="invoice_doc_input">Invoice / Bill Receipt</label>
+
+          {% if product.invoice_document %}
+            <div class="existing-file-preview-card">
+              <div class="existing-file-info">
+                <div class="invoice-icon-badge" style="width:36px; height:36px;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                  </svg>
+                </div>
+                <div>
+                  <div style="font-weight:600; font-size:0.88rem; color:var(--text-main);">Current Invoice Attached</div>
+                  <a href="{{ url_for('products.get_attachment', product_id=product.id, file_type='invoice') }}" target="_blank" style="font-size:0.8rem;">View Bill File &rarr;</a>
+                </div>
+              </div>
+              <label class="file-remove-checkbox">
+                <input type="checkbox" name="remove_invoice_document" value="1" style="width:auto; margin:0;">
+                Remove current bill
+              </label>
+            </div>
+          {% endif %}
+
+          <div class="file-dropzone-box" id="invoice_doc_dropzone">
+            <svg class="file-dropzone-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <div class="file-dropzone-label">
+              {% if product.invoice_document %}Click to upload new replacement bill{% else %}Click to select invoice file{% endif %}
+            </div>
+            <div class="file-dropzone-limits">PDF, PNG, JPG, JPEG • Max 16 MB</div>
+          </div>
+          <input type="file" name="invoice_document" accept="application/pdf,image/png,image/jpeg" id="invoice_doc_input" style="display:none;">
+
+          <div id="invoice_file_status" class="file-selected-status" style="display:none;">
+            <div style="display:flex; align-items:center; gap:0.4rem;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span id="invoice_file_name" style="font-weight:600;"></span>
+            </div>
+            <span id="invoice_file_size" style="font-size:0.75rem; color:#475569;"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION E: Additional Information & Notes -->
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <h2 class="form-section-title">
+          <svg class="form-section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          5. Additional Notes &amp; Specifications
+        </h2>
+        <p class="form-section-subtitle">Record policy specifications, terms, extended warranty numbers, or barcode logs.</p>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="notes">Notes / Description</label>
+        <textarea id="notes" name="notes" placeholder="Additional details, warranty coverage specs, or notes...">{{ request.form.get('notes', product.notes or '') }}</textarea>
+      </div>
+    </div>
+
+    <!-- Actions Bar -->
+    <div class="form-actions-card">
+      <a href="{{ url_for('products.detail', product_id=product.id) }}" class="button button-secondary">
+        Cancel
+      </a>
+      <button class="button button-primary button-large" type="submit" id="submitBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+          <polyline points="17 21 17 13 7 13 7 21"></polyline>
+          <polyline points="7 3 7 8 15 8"></polyline>
+        </svg>
+        Save Changes
+      </button>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+  document.addEventListener('DOMContentLoaded', function() {
+    // 1. Dynamic client-side warranty expiry calculator preview
+    function updateExpiryPreview() {
+      const pInput = document.getElementById('purchase_date');
+      const mInput = document.getElementById('warranty_months');
+      const previewEl = document.getElementById('warranty_expiry_preview');
+      if (!pInput || !mInput || !previewEl) return;
+
+      const dateVal = pInput.value;
+      const monthsVal = parseInt(mInput.value, 10);
+
+      if (dateVal && !isNaN(monthsVal) && monthsVal >= 0) {
+        const parts = dateVal.split('-');
+        if (parts.length === 3) {
+          const y = parseInt(parts[0], 10);
+          const m = parseInt(parts[1], 10) - 1;
+          const d = parseInt(parts[2], 10);
+          
+          const dt = new Date(y, m, d);
+          dt.setMonth(dt.getMonth() + monthsVal);
+          
+          const options = { day: 'numeric', month: 'short', year: 'numeric' };
+          previewEl.textContent = 'Estimated Expiry: ' + dt.toLocaleDateString('en-GB', options);
+          previewEl.style.display = 'inline-flex';
+          return;
+        }
+      }
+      previewEl.style.display = 'none';
+    }
+
+    const purchaseInput = document.getElementById('purchase_date');
+    if (purchaseInput) purchaseInput.addEventListener('change', updateExpiryPreview);
+    const monthsInput = document.getElementById('warranty_months');
+    if (monthsInput) {
+      monthsInput.addEventListener('input', updateExpiryPreview);
+      monthsInput.addEventListener('change', updateExpiryPreview);
+    }
+    updateExpiryPreview();
+
+    // 2. Dropzone click & Image preview and selected filename display
+    const imgDropzone = document.getElementById('product_image_dropzone');
+    const imgInput = document.getElementById('product_image_input');
+    const imgPreviewDiv = document.getElementById('product_image_preview');
+    const imgPreviewEl = document.getElementById('img_preview_el');
+    const imgDetails = document.getElementById('img_file_details');
+
+    if (imgDropzone && imgInput) {
+      imgDropzone.addEventListener('click', function(e) {
+        if (e.target !== imgInput) {
+          imgInput.click();
+        }
+      });
+    }
+
+    if (imgInput && imgPreviewEl && imgPreviewDiv) {
+      imgInput.addEventListener('change', function() {
+        const file = this.files[0];
+        if (file && file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            imgPreviewEl.src = e.target.result;
+            imgPreviewDiv.style.display = 'block';
+            if (imgDetails) {
+              const sizeKb = (file.size / 1024).toFixed(1);
+              imgDetails.textContent = `${file.name} (${sizeKb} KB)`;
+            }
+          };
+          reader.readAsDataURL(file);
+        } else {
+          imgPreviewDiv.style.display = 'none';
+        }
+      });
+    }
+
+    // 3. Dropzone click & Invoice selected filename and size display
+    const invDropzone = document.getElementById('invoice_doc_dropzone');
+    const invoiceInput = document.getElementById('invoice_doc_input');
+    const invoiceStatus = document.getElementById('invoice_file_status');
+    const invoiceName = document.getElementById('invoice_file_name');
+    const invoiceSize = document.getElementById('invoice_file_size');
+
+    if (invDropzone && invoiceInput) {
+      invDropzone.addEventListener('click', function(e) {
+        if (e.target !== invoiceInput) {
+          invoiceInput.click();
+        }
+      });
+    }
+
+    if (invoiceInput && invoiceStatus && invoiceName && invoiceSize) {
+      invoiceInput.addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+          invoiceName.textContent = file.name;
+          const sizeKb = (file.size / 1024).toFixed(1);
+          invoiceSize.textContent = `${sizeKb} KB (${file.type || 'Document'})`;
+          invoiceStatus.style.display = 'flex';
+        } else {
+          invoiceStatus.style.display = 'none';
+        }
+      });
+    }
+
+    // 4. Prevent duplicate form submissions
+    const form = document.getElementById('editProductForm');
+    if (form) {
+      form.addEventListener('submit', function(e) {
+        const btn = document.getElementById('submitBtn');
+        if (btn) {
+          if (btn.disabled) {
+            e.preventDefault();
+            return false;
+          }
+          btn.disabled = true;
+          btn.textContent = 'Saving Changes...';
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

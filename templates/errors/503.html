@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Service Unavailable — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="error-wrapper">
+  <div class="error-card">
+    <div class="error-icon-box error-icon-warning">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 14 14"></polyline>
+      </svg>
+    </div>
+
+    <div class="error-badge">Service Unavailable (503)</div>
+    <h1 class="error-title">Temporarily Unavailable</h1>
+
+    <p class="error-message">
+      {% if message and message != 'The server is temporarily unable to service your request due to maintenance downtime or capacity problems. Please try again later.' %}
+        {{ message }}
+      {% else %}
+        The service is temporarily unavailable. Please try again later.
+      {% endif %}
+    </p>
+
+    <div class="error-actions">
+      <a href="{{ request.path or url_for('auth.home') }}" class="button button-primary button-large">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        Refresh Page
+      </a>
+      <a href="{{ url_for('auth.home') }}" class="button button-secondary button-large">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        Return to Home
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

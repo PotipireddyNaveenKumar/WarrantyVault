@@ -1,0 +1,516 @@
+{% extends 'base.html' %}
+
+{% block title %}Service History — {{ product.product_name }} — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="service-history-container">
+
+  <!-- A. Header Card: Product Context & Primary Actions -->
+  <div class="service-header-card">
+    <div class="service-product-lockup">
+      <div class="service-product-media">
+        {% if product.product_image %}
+          <img src="{{ url_for('products.get_attachment', product_id=product.id, file_type='image') }}" 
+               alt="{{ product.product_name }}" 
+               class="service-product-img"
+               loading="lazy">
+        {% else %}
+          <div class="service-product-placeholder">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="service-product-info">
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <span class="badge secondary" style="font-size:0.75rem;">{{ product.category }}</span>
+          <span class="badge {{ product.status_badge[1] }}" style="font-size:0.75rem;">{{ product.status_badge[0] }}</span>
+        </div>
+        <h1 class="service-header-title">{{ product.product_name }}</h1>
+        <div class="service-product-meta">
+          <span><strong>Brand:</strong> {{ product.brand }}</span>
+          <span>•</span>
+          <span><strong>Model:</strong> {{ product.model_number or 'N/A' }}</span>
+          {% if product.serial_number %}
+            <span>•</span>
+            <span><strong>SN:</strong> {{ product.serial_number }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="service-header-actions">
+      <a href="{{ url_for('products.detail', product_id=product.id) }}" class="button button-secondary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Product Details
+      </a>
+      <a href="#addServiceCard" class="button button-primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Add Service Record
+      </a>
+    </div>
+  </div>
+
+  <!-- B. Service Summary KPI Cards (4 Cards) -->
+  <div class="grid grid-4">
+    <!-- Total Service Records -->
+    <div class="stat-card">
+      <div>
+        <div class="stat-val">{{ total_records }}</div>
+        <div class="stat-label">Total Service Records</div>
+      </div>
+      <div class="stat-icon blue">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Completed Services -->
+    <div class="stat-card">
+      <div>
+        <div class="stat-val" style="color:var(--success)">{{ completed_count }}</div>
+        <div class="stat-label">Completed Services</div>
+      </div>
+      <div class="stat-icon green">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Pending / In Progress Services -->
+    <div class="stat-card">
+      <div>
+        <div class="stat-val" style="color:var(--warning)">{{ pending_count }}</div>
+        <div class="stat-label">Pending / In Progress</div>
+      </div>
+      <div class="stat-icon yellow">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Total Recorded Service Cost -->
+    <div class="stat-card">
+      <div>
+        <div class="stat-val" style="color:var(--primary); font-size:1.45rem;">
+          {{ '₹ {:,.2f}'.format(total_cost) }}
+        </div>
+        <div class="stat-label">Total Recorded Cost</div>
+      </div>
+      <div class="stat-icon blue">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+          <line x1="2" y1="10" x2="22" y2="10"></line>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Grid: Timeline (Left) & Form (Right) -->
+  <div class="service-content-grid">
+
+    <!-- C. Service History Timeline / History List -->
+    <div class="service-timeline-container">
+      <div class="service-timeline-card">
+        <div class="service-timeline-header">
+          <h2 class="service-timeline-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary);">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            Service History Timeline
+          </h2>
+          <span class="badge secondary" style="font-size:0.8rem; font-weight:600;">
+            {{ total_records }} Logged Record{{ 's' if total_records != 1 }}
+          </span>
+        </div>
+
+        {% if records %}
+          <div class="service-timeline-tree">
+            {% for record in records %}
+              {% set node_class = 'node-completed' if record.status == 'Completed' else ('node-warning' if record.status == 'In Progress' else ('node-danger' if record.status == 'Cancelled' else '')) %}
+              {% set badge_class = 'success' if record.status == 'Completed' else ('warning' if record.status == 'In Progress' else ('info' if record.status == 'Pending Parts' else 'secondary')) %}
+
+              <div class="service-timeline-entry">
+                <div class="service-node-marker {{ node_class }}"></div>
+                <div class="service-card-body">
+
+                  <div class="service-card-head">
+                    <div class="service-card-date-lockup">
+                      <span class="service-card-date">
+                        {{ record.service_date.strftime('%d %b %Y') }}
+                      </span>
+                      <span class="badge {{ badge_class }}">
+                        {{ record.status }}
+                      </span>
+                    </div>
+                    <div class="service-card-cost">
+                      {{ '₹ {:,.2f}'.format(record.repair_cost) if record.repair_cost else 'Free / Under Warranty' }}
+                    </div>
+                  </div>
+
+                  <div class="service-card-issue">
+                    <strong>Issue:</strong> {{ record.issue }}
+                  </div>
+
+                  {% if record.remarks %}
+                    <div class="service-card-remarks">
+                      <strong>Work / Remarks:</strong> {{ record.remarks }}
+                    </div>
+                  {% endif %}
+
+                  <div class="service-card-metadata">
+                    {% if record.technician %}
+                      <span class="service-meta-pill">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                          <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <strong>Technician:</strong> {{ record.technician }}
+                      </span>
+                    {% endif %}
+
+                    {% if product.service_centre %}
+                      <span class="service-meta-pill">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                          <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                        <strong>Centre:</strong> {{ product.service_centre }}
+                      </span>
+                    {% endif %}
+
+                    <span class="service-meta-pill">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                      </svg>
+                      Logged: {{ record.service_date.strftime('%d %b %Y') }}
+                    </span>
+                  </div>
+
+                  <!-- Actions: Edit & Delete -->
+                  <div class="service-card-footer">
+                    <button type="button" 
+                            class="button button-secondary button-small edit-record-trigger"
+                            data-record-id="{{ record.id }}"
+                            data-date="{{ record.service_date.isoformat() }}"
+                            data-issue="{{ record.issue }}"
+                            data-technician="{{ record.technician or '' }}"
+                            data-cost="{{ '{:.2f}'.format(record.repair_cost) if record.repair_cost is not none else '0.00' }}"
+                            data-status="{{ record.status }}"
+                            data-remarks="{{ record.remarks or '' }}">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                      </svg>
+                      Edit
+                    </button>
+
+                    <form method="post" 
+                          action="{{ url_for('service.delete_record', product_id=product.id, record_id=record.id) }}" 
+                          data-confirm="Are you sure you want to delete this service record? This action cannot be undone." 
+                          style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="button button-danger button-small" type="submit">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                        Delete
+                      </button>
+                    </form>
+                  </div>
+
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <!-- E. Empty State -->
+          <div class="service-empty-box">
+            <div class="service-empty-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+              </svg>
+            </div>
+            <h3 class="service-empty-heading">No Service History Recorded</h3>
+            <p class="service-empty-sub">
+              No service or repair records have been logged yet for {{ product.brand }} {{ product.product_name }}. Documenting routine servicing and repairs protects your warranty coverage and keeps asset history organized.
+            </p>
+            <a href="#addServiceCard" class="button button-primary button-small" style="margin-top:0.5rem;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Log First Service Record
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- D. Add Service Record Form (Right) -->
+    <div>
+      <div class="service-form-card" id="addServiceCard">
+        <div class="service-form-header">
+          <h2 class="service-form-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary);">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Log Service Record
+          </h2>
+        </div>
+
+        <form method="post" action="{{ url_for('service.add_record', product_id=product.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <!-- Section 1: Service Details -->
+          <div class="service-form-section-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            Service Details
+          </div>
+
+          <div class="grid grid-2" style="gap:0.75rem;">
+            <div class="form-group" style="margin-bottom:0.75rem;">
+              <label for="service_date">Service Date <span style="color:var(--danger)">*</span></label>
+              <input type="date" id="service_date" name="service_date" required>
+            </div>
+            <div class="form-group" style="margin-bottom:0.75rem;">
+              <label for="status">Service Status</label>
+              <select id="status" name="status">
+                <option value="Completed" selected>Completed</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Pending Parts">Pending Parts</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-2" style="gap:0.75rem;">
+            <div class="form-group" style="margin-bottom:0.75rem;">
+              <label for="technician">Technician Name</label>
+              <input type="text" id="technician" name="technician" placeholder="e.g. Alex (Authorized Care)">
+            </div>
+            <div class="form-group" style="margin-bottom:0.75rem;">
+              <label for="repair_cost">Repair Cost ($ / ₹)</label>
+              <input type="number" step="0.01" min="0" id="repair_cost" name="repair_cost" placeholder="0.00">
+            </div>
+          </div>
+
+          <!-- Section 2: Issue & Work Performed -->
+          <div class="service-form-section-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            Issue &amp; Work Description
+          </div>
+
+          <div class="form-group" style="margin-bottom:0.75rem;">
+            <label for="issue">Issue Description <span style="color:var(--danger)">*</span></label>
+            <textarea id="issue" name="issue" rows="3" placeholder="Describe the symptom, malfunction, or scheduled maintenance..." required></textarea>
+          </div>
+
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label for="remarks">Work Performed / Remarks</label>
+            <textarea id="remarks" name="remarks" rows="2" placeholder="Parts replaced, invoice reference, warranty coverage details..."></textarea>
+          </div>
+
+          {% if product.service_centre or product.service_phone %}
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:0.65rem 0.85rem; margin-bottom:1rem; font-size:0.8rem; color:var(--text-muted);">
+              <strong>Authorized Support Reference:</strong>
+              {% if product.service_centre %}
+                <div>Centre: {{ product.service_centre }}</div>
+              {% endif %}
+              {% if product.service_phone %}
+                <div>Phone: {{ product.service_phone }}</div>
+              {% endif %}
+            </div>
+          {% endif %}
+
+          <button class="button button-primary" type="submit" style="width:100%; justify-content:center;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+            Save Service Record
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Edit Service Record Modal Overlay -->
+<div class="modal-overlay" id="editRecordModal" role="dialog" aria-modal="true" aria-labelledby="editRecordModalTitle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title" id="editRecordModalTitle">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary); margin-right:0.35rem; vertical-align:middle;">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+        </svg>
+        Edit Service Record
+      </h3>
+      <button type="button" class="modal-close" id="closeEditModal" aria-label="Close modal">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <form id="editRecordForm" method="post" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="grid grid-2" style="gap:0.75rem;">
+          <div class="form-group" style="margin-bottom:0.75rem;">
+            <label for="edit_service_date">Service Date <span style="color:var(--danger)">*</span></label>
+            <input type="date" id="edit_service_date" name="service_date" required>
+          </div>
+          <div class="form-group" style="margin-bottom:0.75rem;">
+            <label for="edit_status">Service Status</label>
+            <select id="edit_status" name="status">
+              <option value="Completed">Completed</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Pending Parts">Pending Parts</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="gap:0.75rem;">
+          <div class="form-group" style="margin-bottom:0.75rem;">
+            <label for="edit_technician">Technician Name</label>
+            <input type="text" id="edit_technician" name="technician">
+          </div>
+          <div class="form-group" style="margin-bottom:0.75rem;">
+            <label for="edit_repair_cost">Repair Cost ($ / ₹)</label>
+            <input type="number" step="0.01" min="0" id="edit_repair_cost" name="repair_cost" placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0.75rem;">
+          <label for="edit_issue">Issue Description <span style="color:var(--danger)">*</span></label>
+          <textarea id="edit_issue" name="issue" rows="3" required></textarea>
+        </div>
+
+        <div class="form-group" style="margin-bottom:1.25rem;">
+          <label for="edit_remarks">Work Performed / Remarks</label>
+          <textarea id="edit_remarks" name="remarks" rows="2"></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+          <button type="button" class="button button-secondary" id="cancelEditModal">Cancel</button>
+          <button type="submit" class="button button-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+  document.addEventListener('DOMContentLoaded', function() {
+    // 1. Auto-fill today's date in add form if empty
+    const sDate = document.getElementById('service_date');
+    if (sDate && !sDate.value) {
+      sDate.value = new Date().toISOString().split('T')[0];
+    }
+
+    // 2. Edit Modal Management
+    const editModal = document.getElementById('editRecordModal');
+    const editForm = document.getElementById('editRecordForm');
+    const closeBtn = document.getElementById('closeEditModal');
+    const cancelBtn = document.getElementById('cancelEditModal');
+
+    const editDate = document.getElementById('edit_service_date');
+    const editStatus = document.getElementById('edit_status');
+    const editTech = document.getElementById('edit_technician');
+    const editCost = document.getElementById('edit_repair_cost');
+    const editIssue = document.getElementById('edit_issue');
+    const editRemarks = document.getElementById('edit_remarks');
+
+    function openEditModal(btn) {
+      const recId = btn.getAttribute('data-record-id');
+      const date = btn.getAttribute('data-date') || '';
+      const status = btn.getAttribute('data-status') || 'Completed';
+      const tech = btn.getAttribute('data-technician') || '';
+      const cost = btn.getAttribute('data-cost') || '0.00';
+      const issue = btn.getAttribute('data-issue') || '';
+      const remarks = btn.getAttribute('data-remarks') || '';
+
+      editForm.action = "{{ url_for('service.edit_record', product_id=product.id, record_id=0) }}".replace('/0', '/' + recId);
+      editDate.value = date;
+      editStatus.value = status;
+      editTech.value = tech;
+      editCost.value = cost;
+      editIssue.value = issue;
+      editRemarks.value = remarks;
+
+      editModal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+      editIssue.focus();
+    }
+
+    function closeEditModal() {
+      editModal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('.edit-record-trigger').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        openEditModal(btn);
+      });
+    });
+
+    if (closeBtn) closeBtn.addEventListener('click', closeEditModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeEditModal);
+
+    window.addEventListener('click', function(e) {
+      if (e.target === editModal) {
+        closeEditModal();
+      }
+    });
+
+    window.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && editModal.classList.contains('active')) {
+        closeEditModal();
+      }
+    });
+  });
+</script>
+{% endblock %}

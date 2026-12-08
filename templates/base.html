@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}WarrantyVault{% endblock %} — Smart Product & Warranty Tracker</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/warrantyvault-favicon.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/warrantyvault-favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- HTML5-QRCode Scanner Library -->
+  <script nonce="{{ csp_nonce }}"
+    src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
+    integrity="sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+"
+    crossorigin="anonymous"></script>
+  <!-- JsBarcode Library for generating barcodes -->
+  <script nonce="{{ csp_nonce }}"
+    src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"
+    integrity="sha384-tOUygabpHGzWXpKv3qJM5f9tSgU6p5f4ooCayrNDwzm3/3/CDMzgHMLQZiMMGghV"
+    crossorigin="anonymous"></script>
+  <!-- QRCode.js Library for generating QR codes -->
+  <script nonce="{{ csp_nonce }}"
+    src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+    integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU"
+    crossorigin="anonymous"></script>
+</head>
+
+<body class="page-wrapper">
+  <header>
+    <div class="header-content">
+      <div class="brand-wrapper">
+        <img class="brand-logo-image" src="{{ url_for('static', filename='img/warrantyvault-logo.png') }}"
+          alt="WarrantyVault logo" width="48" height="44">
+        <div>
+          <a class="brand"
+            href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('auth.home') }}">WarrantyVault</a>
+          <div class="brand-tagline">{% if request.endpoint == 'auth.home' %}Never Lose a Warranty. Never Miss a Service.{% else %}Smart QR & Barcode Warranty Tracker{% endif %}</div>
+        </div>
+      </div>
+      <button id="menuButton" class="button button-secondary button-small" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:4px; vertical-align:middle;">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>Menu
+      </button>
+      <nav id="navMenu">
+        <ul class="nav-list">
+          {% if current_user.is_authenticated %}
+          <li><a class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}"
+              href="{{ url_for('dashboard.index') }}">Dashboard</a></li>
+          <li><a
+              class="{% if request.blueprint == 'products' and request.endpoint != 'products.add_product' %}active{% endif %}"
+              href="{{ url_for('products.list_products') }}">Products</a></li>
+          <li><a class="{% if request.endpoint == 'products.add_product' %}active{% endif %}"
+              href="{{ url_for('products.add_product') }}">Add / Scan Product</a></li>
+          <li>
+            <a class="{% if request.blueprint == 'notifications' %}active{% endif %}"
+              href="{{ url_for('notifications.index') }}">
+              Alerts
+              {% if current_user.unread_count > 0 %}
+              <span class="badge-count">{{ current_user.unread_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li><a class="{% if request.blueprint == 'profile' %}active{% endif %}"
+              href="{{ url_for('profile.index') }}">Profile</a></li>
+          <li>
+            <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="nav-logout-btn">Logout</button>
+            </form>
+          </li>
+          {% else %}
+          {% if request.endpoint == 'auth.home' %}
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="{{ url_for('auth.login') }}">Sign In</a></li>
+          <li><a class="nav-cta-btn" href="{{ url_for('auth.register') }}">Get Started</a></li>
+          {% else %}
+          <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+          <li><a href="{{ url_for('auth.register') }}">Register</a></li>
+          {% endif %}
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div
+        class="alert {{ 'danger' if category == 'danger' else ('warning' if category == 'warning' else ('success' if category == 'success' else 'info')) }}">
+        <span>{% if category == 'success' %}✅{% elif category == 'danger' %}⚠️{% elif category == 'warning' %}🔔{% else
+          %}ℹ️{% endif %}</span>
+        <div>{{ message }}</div>
+      </div>
+      {% endfor %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  {% if current_user.is_authenticated %}
+  <footer>
+    © 2026 WarrantyVault — Smart QR & Barcode Warranty Tracker System.
+  </footer>
+  {% endif %}
+
+  <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+
+</html>
