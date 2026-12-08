@@ -395,6 +395,9 @@ class Config:
     # Trusted Hosts for open-redirect and Host header validation
     _trusted_hosts_env = os.environ.get('TRUSTED_HOSTS', '')
     TRUSTED_HOSTS = {h.strip().lower() for h in _trusted_hosts_env.split(',') if h.strip()}
+    _render_hostname = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip().lower()
+    if _render_hostname:
+        TRUSTED_HOSTS.add(_render_hostname)
 
     # Automatic Warranty Reminder Orchestration Timezone Policy
     REMINDER_TIMEZONE = os.environ.get('REMINDER_TIMEZONE', 'Asia/Kolkata')
