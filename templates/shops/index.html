@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Find Repair Shops — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+  <div class="page-header" style="margin-bottom:0;">
+    <div>
+      <h1 class="page-title">Shop &amp; Repair Marketplace</h1>
+      <div class="page-subtitle">Browse verified local service centers, doorstep repair specialists, and out-of-warranty support shops.</div>
+    </div>
+    <div>
+      <a href="{{ url_for('products.list_products') }}" class="button button-secondary">My Products</a>
+    </div>
+  </div>
+
+  <!-- Search & Filter Card -->
+  <div class="card" style="margin-bottom:0;">
+    <form method="get" action="{{ url_for('dashboard.shops') }}" style="display:flex; flex-direction:column; gap:1rem;">
+      <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+        <input type="search" id="shopSearchQuery" name="q" value="{{ q }}"
+          placeholder="Search by shop name, city/area, or category (e.g., AC, Laptop, Guntur)..."
+          aria-label="Search approved repair shops"
+          style="flex:1; min-width:240px; padding:0.75rem 1rem; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:0.95rem;">
+        <button type="submit" class="button button-primary button-small">Search Shops</button>
+        {% if q or doorstep or out_of_warranty %}
+        <a href="{{ url_for('dashboard.shops') }}" class="button button-secondary button-small">Reset</a>
+        {% endif %}
+      </div>
+
+      <div style="display:flex; gap:1.5rem; flex-wrap:wrap; align-items:center;">
+        <label style="display:inline-flex; align-items:center; gap:0.5rem; font-size:0.92rem; font-weight:600; cursor:pointer;">
+          <input type="checkbox" name="doorstep" value="1" {% if doorstep %}checked{% endif %} style="width:auto;">
+          <span>Doorstep Available</span>
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:0.5rem; font-size:0.92rem; font-weight:600; cursor:pointer;">
+          <input type="checkbox" name="out_of_warranty" value="1" {% if out_of_warranty %}checked{% endif %} style="width:auto;">
+          <span>Out-of-Warranty Accepted</span>
+        </label>
+      </div>
+    </form>
+  </div>
+
+  <!-- Shop Results Grid -->
+  {% if shops %}
+  <div class="grid grid-2">
+    {% for shop in shops %}
+    <div class="card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; gap:1rem;">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.6rem;">
+          <div>
+            <h2 style="margin:0; font-size:1.15rem; font-weight:700; color:var(--text-main);">{{ shop.business_name }}</h2>
+            {% if shop.name and shop.name != shop.business_name %}
+            <div style="font-size:0.84rem; color:var(--text-muted); margin-top:0.15rem;">Contact: {{ shop.name }}</div>
+            {% endif %}
+          </div>
+          <span class="badge success">Verified Vendor</span>
+        </div>
+
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+          {% if shop.avg_rating is not none %}
+          <span class="badge success">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right:3px; vertical-align:middle;">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            {{ '%.1f'|format(shop.avg_rating) }} / 5 ({{ shop.review_count }} review{{ 's' if shop.review_count != 1 }})
+          </span>
+          {% else %}
+          <span class="badge secondary">No reviews yet</span>
+          {% endif %}
+          {% if shop.offers_doorstep %}
+          <span class="badge info">Doorstep Available</span>
+          {% endif %}
+          {% if shop.accepts_out_of_warranty %}
+          <span class="badge warning">Out-of-Warranty Accepted</span>
+          {% endif %}
+        </div>
+
+        {% if shop.categories %}
+        <div style="display:flex; gap:0.35rem; flex-wrap:wrap; margin-bottom:0.85rem;">
+          {% for cat in shop.categories %}
+          <span class="badge secondary" style="font-size:0.75rem;">{{ cat }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if shop.address %}
+        <div style="font-size:0.9rem; color:var(--text-main); margin-bottom:0.35rem;">
+          <strong>Address:</strong> {{ shop.address }}
+        </div>
+        {% endif %}
+
+        {% if shop.phone %}
+        <div style="font-size:0.9rem; color:var(--text-main);">
+          <strong>Phone:</strong> <a href="tel:{{ shop.phone }}">{{ shop.phone }}</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:0.85rem;">
+        <a href="{{ url_for('dashboard.shop_reviews', vendor_id=shop.id) }}"
+          class="button button-secondary button-small">
+          View Reviews
+        </a>
+        {% if shop.directions_url %}
+        <a href="{{ shop.directions_url }}" target="_blank" rel="noopener noreferrer"
+          class="button button-secondary button-small">
+          Get Directions
+        </a>
+        {% endif %}
+        {% if user_products|length == 1 %}
+        <a href="{{ url_for('service.history', product_id=user_products[0].id) }}#addServiceCard"
+          class="button button-primary button-small">
+          Book Service
+        </a>
+        {% elif user_products|length > 1 %}
+        <a href="{{ url_for('products.list_products') }}"
+          class="button button-primary button-small">
+          Book Service
+        </a>
+        {% else %}
+        <a href="{{ url_for('products.add_product') }}"
+          class="button button-primary button-small">
+          Book Service
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center; padding:2.5rem;">
+    <h2 style="margin-top:0; font-size:1.15rem; color:var(--text-main);">No Matching Repair Shops Found</h2>
+    <p style="color:var(--text-muted); margin-bottom:1rem;">
+      Try clearing filters or searching with a broader keyword (such as appliance type or city).
+    </p>
+    <a href="{{ url_for('dashboard.shops') }}" class="button button-primary button-small">Show All Approved Shops</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}Register Sale — Vendor Portal — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:720px; margin:2rem auto; padding:0 1rem;">
+
+    <div style="margin-bottom:1.5rem;">
+        <a href="{{ url_for('vendor.dashboard') }}" class="button button-secondary button-small"
+            style="margin-bottom:1rem;">← Back to Vendor Dashboard</a>
+        <h1 class="page-title" style="margin:0; font-size:1.6rem;">Register Customer Product Sale</h1>
+        <p style="color:var(--text-muted); font-size:0.95rem; margin-top:0.2rem;">Record a new product sale on behalf of
+            your customer to instantly populate their WarrantyVault wallet.</p>
+    </div>
+
+    <div class="card">
+        <form method="post" action="{{ url_for('vendor.register_sale') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div
+                style="font-weight:600; font-size:0.95rem; margin-bottom:0.75rem; color:var(--primary); display:flex; align-items:center; gap:0.35rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                Customer Information
+            </div>
+
+            <div class="grid grid-2" style="gap:0.75rem;">
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="customer_email">Customer Email <span style="color:var(--danger)">*</span></label>
+                    <input type="email" id="customer_email" name="customer_email" required
+                        placeholder="customer@example.com">
+                </div>
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="customer_name">Customer Name</label>
+                    <input type="text" id="customer_name" name="customer_name" placeholder="John Doe">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:1.25rem;">
+                <label for="customer_phone">Customer Phone</label>
+                <input type="text" id="customer_phone" name="customer_phone" placeholder="+1 555-0199">
+            </div>
+
+            <hr style="border:0; border-top:1px solid #e2e8f0; margin:1.5rem 0;">
+
+            <div
+                style="font-weight:600; font-size:0.95rem; margin-bottom:0.75rem; color:var(--primary); display:flex; align-items:center; gap:0.35rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                </svg>
+                Product Details
+            </div>
+
+            <div class="grid grid-2" style="gap:0.75rem;">
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="product_name">Product Name <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="product_name" name="product_name" required
+                        placeholder="e.g. OLED 4K Smart TV">
+                </div>
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="brand">Brand <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="brand" name="brand" required placeholder="e.g. Apex">
+                </div>
+            </div>
+
+            <div class="grid grid-2" style="gap:0.75rem;">
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="category">Category <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="category" name="category" required
+                        placeholder="e.g. Electronics & Appliances">
+                </div>
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="model_number">Model Number</label>
+                    <input type="text" id="model_number" name="model_number" placeholder="e.g. APX-55-OLED">
+                </div>
+            </div>
+
+            <div class="grid grid-2" style="gap:0.75rem;">
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="serial_number">Serial Number</label>
+                    <input type="text" id="serial_number" name="serial_number" placeholder="e.g. SN987654321">
+                </div>
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="invoice_number">Invoice / Receipt Number</label>
+                    <input type="text" id="invoice_number" name="invoice_number" placeholder="e.g. INV-2026-991">
+                </div>
+            </div>
+
+            <div class="grid grid-2" style="gap:0.75rem;">
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="purchase_date">Purchase Date <span style="color:var(--danger)">*</span></label>
+                    <input type="date" id="purchase_date" name="purchase_date" required>
+                </div>
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="warranty_months">Warranty Duration (Months) <span
+                            style="color:var(--danger)">*</span></label>
+                    <input type="number" min="1" max="240" id="warranty_months" name="warranty_months" required
+                        value="12">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:1.25rem;">
+                <label for="notes">Additional Notes / Warranty Terms</label>
+                <textarea id="notes" name="notes" rows="2"
+                    placeholder="Special terms, dealer warranty remarks..."></textarea>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+                <a href="{{ url_for('vendor.dashboard') }}" class="button button-secondary">Cancel</a>
+                <button type="submit" class="button button-primary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    Complete Sale Registration
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+    document.addEventListener('DOMContentLoaded', function () {
+        const pDate = document.getElementById('purchase_date');
+        if (pDate && !pDate.value) {
+            pDate.value = new Date().toISOString().split('T')[0];
+        }
+    });
+</script>
+{% endblock %}

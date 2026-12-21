@@ -6,7 +6,8 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from extensions import db
-from models import Product, Notification
+from models import Product, Notification, User, ServiceHistory
+from services.ai import check_warranty_anomalies, detect_repeat_failures, classify_service_records
 from sqlalchemy import or_, inspect, text
 from utils.validation import parse_finite_float, parse_finite_int, parse_iso_date
 
@@ -205,6 +206,66 @@ def get_product(product_id):
     return product
 
 
+@products_bp.route('/lookup-product-api/<string:code>')
+@login_required
+def lookup_product_api(code):
+    """
+    Backend product lookup API for QR/barcode scanning and manual expo tag search.
+    Matches against:
+    - Product.id (if code is numeric, "WV-PROD-<id>", or "WV-<id>")
+    - Product.serial_number (case-insensitive)
+    - Product.model_number (case-insensitive)
+    Strict ownership: product.user_id == current_user.id
+    """
+    code_str = code.strip()
+    target_product = None
+
+    # 1. Check if numeric or prefixed ID format
+    raw_id = None
+    if code_str.isdigit():
+        raw_id = int(code_str)
+    elif code_str.upper().startswith('WV-PROD-'):
+        sub = code_str[8:]
+        if sub.isdigit():
+            raw_id = int(sub)
+    elif code_str.upper().startswith('WV-'):
+        sub = code_str[3:]
+        if sub.isdigit():
+            raw_id = int(sub)
+
+    if raw_id is not None:
+        target_product = Product.query.filter_by(id=raw_id, user_id=current_user.id).first()
+
+    # 2. If not found by ID, check serial number (case-insensitive)
+    if not target_product:
+        target_product = Product.query.filter(
+            Product.user_id == current_user.id,
+            Product.serial_number.ilike(code_str)
+        ).first()
+
+    # 3. If not found, check model number (case-insensitive)
+    if not target_product:
+        target_product = Product.query.filter(
+            Product.user_id == current_user.id,
+            Product.model_number.ilike(code_str)
+        ).first()
+
+    if not target_product:
+        return {'error': 'Product not found'}, 404
+
+    return {
+        'id': target_product.id,
+        'product_name': target_product.product_name,
+        'brand': target_product.brand,
+        'category': target_product.category,
+        'model_number': target_product.model_number,
+        'serial_number': target_product.serial_number,
+        'warranty_status': target_product.warranty_status,
+        'expiry_date': target_product.warranty_expiry_date.isoformat() if target_product.warranty_expiry_date else None,
+        'detail_url': url_for('products.detail', product_id=target_product.id)
+    }, 200
+
+
 @products_bp.route('/')
 @login_required
 def list_products():
@@ -373,7 +434,25 @@ def add_product():
 @login_required
 def detail(product_id):
     product = get_product(product_id)
-    return render_template('products/detail.html', product=product)
+    vendor = db.session.get(User, product.vendor_id) if product.vendor_id else None
+    service_records = (
+        ServiceHistory.query
+        .filter_by(product_id=product.id)
+        .order_by(ServiceHistory.service_date.desc(), ServiceHistory.created_at.desc())
+        .all()
+    )
+    warranty_anomalies = check_warranty_anomalies(product)
+    repeat_failures = detect_repeat_failures(product.id, records=service_records)
+    complaint_intel = classify_service_records(service_records, product=product)
+    return render_template(
+        'products/detail.html',
+        product=product,
+        vendor=vendor,
+        service_records=service_records,
+        warranty_anomalies=warranty_anomalies,
+        repeat_failures=repeat_failures,
+        complaint_intel=complaint_intel,
+    )
 
 
 @products_bp.route('/<int:product_id>/edit', methods=['GET', 'POST'])

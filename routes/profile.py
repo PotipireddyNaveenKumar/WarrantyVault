@@ -1,3 +1,4 @@
+from urllib.parse import urlsplit
 from flask import Blueprint, render_template, redirect, url_for, flash, request, session, current_app
 from flask_login import login_required, current_user
 from extensions import db
@@ -31,6 +32,32 @@ def index():
                     current_user.name = name
                     current_user.phone = phone
                     current_user.address = address
+
+                    if current_user.role == 'vendor':
+                        biz_name = request.form.get('business_name', '').strip()
+                        if biz_name:
+                            current_user.business_name = biz_name
+                        maps_url = request.form.get('maps_url', '').strip()
+                        if maps_url:
+                            parsed_map = urlsplit(maps_url)
+                            if parsed_map.scheme in ('http', 'https') and parsed_map.netloc:
+                                current_user.maps_url = maps_url
+                            else:
+                                flash('Invalid Google Maps link skipped; please use http:// or https://.', 'warning')
+                        else:
+                            current_user.maps_url = None
+
+                        raw_cats = request.form.getlist('service_categories')
+                        parsed_cats = []
+                        for entry in raw_cats:
+                            for item in str(entry).split(','):
+                                cleaned_item = item.strip()
+                                if cleaned_item and cleaned_item not in parsed_cats:
+                                    parsed_cats.append(cleaned_item)
+                        current_user.service_categories = ', '.join(parsed_cats)[:255] if parsed_cats else None
+                        current_user.offers_doorstep = request.form.get('offers_doorstep') in ('1', 'true', 'yes', 'on')
+                        current_user.accepts_out_of_warranty = request.form.get('accepts_out_of_warranty') in ('1', 'true', 'yes', 'on')
+
                     db.session.commit()
 
                     if email != current_user.email:

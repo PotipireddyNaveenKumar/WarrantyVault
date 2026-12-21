@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ shop.business_name }} Reviews — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+  <div class="page-header" style="margin-bottom:0;">
+    <div>
+      <h1 class="page-title">{{ shop.business_name }}</h1>
+      <div class="page-subtitle">Verified customer reviews, repair photos, and service center responses.</div>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <a href="{{ url_for('dashboard.shops') }}" class="button button-secondary">Back to Repair Shops</a>
+      {% if shop.directions_url %}
+      <a href="{{ shop.directions_url }}" target="_blank" rel="noopener noreferrer" class="button button-primary">Get Directions</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Shop Summary & Rating Overview -->
+  <div class="card" style="margin-bottom:0;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+          <span class="badge success">Verified Vendor</span>
+          {% if shop.offers_doorstep %}
+          <span class="badge info">Doorstep Available</span>
+          {% endif %}
+          {% if shop.accepts_out_of_warranty %}
+          <span class="badge warning">Out-of-Warranty Accepted</span>
+          {% endif %}
+        </div>
+        {% if shop.address %}
+        <div style="font-size:0.92rem; color:var(--text-main); margin-bottom:0.25rem;">
+          <strong>Address:</strong> {{ shop.address }}
+        </div>
+        {% endif %}
+        {% if shop.phone %}
+        <div style="font-size:0.92rem; color:var(--text-main);">
+          <strong>Phone:</strong> <a href="tel:{{ shop.phone }}">{{ shop.phone }}</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <div style="text-align:right;">
+        {% if avg_rating is not none %}
+        <div style="font-size:1.75rem; font-weight:800; color:var(--text-main); line-height:1.1;">
+          {{ '%.1f'|format(avg_rating) }} / 5
+        </div>
+        <div style="font-size:0.88rem; color:var(--text-muted); margin-top:0.2rem;">
+          Based on {{ review_count }} review{{ 's' if review_count != 1 }}
+        </div>
+        {% else %}
+        <div style="font-size:1.1rem; font-weight:700; color:var(--text-muted);">No reviews yet</div>
+        <div style="font-size:0.85rem; color:var(--text-muted);">Be the first to review this shop</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Two-Column Layout: Reviews List & Leave a Review Form -->
+  <div class="grid grid-3">
+
+    <!-- Reviews List (2 cols) -->
+    <div style="grid-column: span 2; display:flex; flex-direction:column; gap:1rem;">
+      {% if reviews %}
+      {% for r in reviews %}
+      <div class="card" style="margin-bottom:0;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+          <div>
+            <div style="font-weight:700; color:var(--text-main);">{{ r.customer.name if r.customer else 'Customer' }}</div>
+            <div style="font-size:0.8rem; color:var(--text-muted);">
+              {{ r.created_at.strftime('%d %b %Y') if r.created_at else '' }}
+            </div>
+          </div>
+          <span class="badge {{ 'success' if r.rating >= 4 else ('warning' if r.rating == 3 else 'danger') }}">
+            {{ r.rating }} / 5 Stars
+          </span>
+        </div>
+
+        {% if r.comment %}
+        <p style="margin:0 0 0.75rem 0; color:var(--text-main); line-height:1.55; white-space:pre-wrap;">{{ r.comment }}</p>
+        {% endif %}
+
+        {% if r.image_path %}
+        <div style="margin-bottom:0.75rem;">
+          <a href="{{ url_for('dashboard.review_image', review_id=r.id) }}" target="_blank" rel="noopener noreferrer">
+            <img src="{{ url_for('dashboard.review_image', review_id=r.id) }}" alt="Customer review photo"
+              style="max-height:180px; border-radius:8px; border:1px solid var(--border); object-fit:contain;">
+          </a>
+        </div>
+        {% endif %}
+
+        {% if r.vendor_reply %}
+        <div style="background:#f8fafc; border-left:3px solid var(--primary); border-radius:6px; padding:0.75rem 1rem; margin-top:0.5rem;">
+          <div style="font-size:0.82rem; font-weight:700; color:var(--primary); margin-bottom:0.25rem;">
+            Reply from {{ shop.business_name }}
+            {% if r.replied_at %}
+            <span style="font-weight:400; color:var(--text-muted);">({{ r.replied_at.strftime('%d %b %Y') }})</span>
+            {% endif %}
+          </div>
+          <div style="font-size:0.9rem; color:var(--text-main); white-space:pre-wrap;">{{ r.vendor_reply }}</div>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="card" style="text-align:center; padding:2.5rem; margin-bottom:0;">
+        <h2 style="margin-top:0; font-size:1.15rem; color:var(--text-main);">No Reviews Yet</h2>
+        <p style="color:var(--text-muted); margin-bottom:0;">
+          Share your repair experience with {{ shop.business_name }} using the form on the right.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Leave a Review Form (1 col) -->
+    <div>
+      <div class="card" style="margin-bottom:0;">
+        <h2 style="margin-top:0; font-size:1.15rem;">Leave a Review</h2>
+        <form method="post" action="{{ url_for('dashboard.shop_reviews', vendor_id=shop.id) }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-group">
+            <label for="review-rating">Rating <span style="color:var(--danger)">*</span></label>
+            <select id="review-rating" name="rating" required>
+              <option value="5" selected>5 Stars — Excellent</option>
+              <option value="4">4 Stars — Good</option>
+              <option value="3">3 Stars — Average</option>
+              <option value="2">2 Stars — Poor</option>
+              <option value="1">1 Star — Very Poor</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="review-comment">Your Review</label>
+            <textarea id="review-comment" name="comment" rows="4"
+              placeholder="Share feedback on repair quality, turnaround time, and pricing..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="review-image">Attach Repair / Service Photo (JPG, PNG, WEBP — Optional)</label>
+            <input type="file" id="review-image" name="image" accept=".jpg,.jpeg,.png,.webp">
+          </div>
+
+          <button type="submit" class="button button-primary" style="width:100%; justify-content:center;">
+            Submit Review
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

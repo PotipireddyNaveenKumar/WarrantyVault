@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Vendor Approval Pending — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card" style="max-width: 480px; text-align: center;">
+        <div class="auth-brand-block" style="margin-bottom: 20px;">
+            <div class="auth-brand-icon"
+                style="margin: 0 auto 15px; background: rgba(245, 158, 11, 0.1); color: var(--warning, #f59e0b);">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </div>
+            <h1 class="auth-brand-name">Approval Pending</h1>
+            <div class="auth-tagline" style="color: var(--warning, #f59e0b); font-weight: 600; margin-top: 5px;">Vendor
+                Account Review in Progress</div>
+        </div>
+
+        <p style="font-size: 0.95rem; color: var(--text-main, #374151); line-height: 1.5; margin-bottom: 20px;">
+            Hello <strong>{{ current_user.name }}</strong>, your vendor account for <strong>{{
+                current_user.business_name or 'Your Business' }}</strong> has been successfully registered and is
+            currently awaiting administrator review and approval.
+        </p>
+
+        <p style="font-size: 0.875rem; color: var(--text-muted, #6b7280); margin-bottom: 25px;">
+            Once approved by an administrator, you will have full access to vendor management, product assignment, and
+            service lifecycle tools.
+        </p>
+
+        <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button button-secondary button-large" type="submit"
+                style="width:100%; justify-content:center;">
+                Sign Out / Switch Account
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

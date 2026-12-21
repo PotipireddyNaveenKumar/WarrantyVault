@@ -100,10 +100,38 @@
           </div>
 
           <div class="form-group">
-            <label for="address">Delivery / Billing Address</label>
+            <label for="address">{% if current_user.role == 'vendor' %}Shop Address / Location{% else %}Delivery / Billing Address{% endif %}</label>
             <textarea id="address" name="address" rows="3" placeholder="Street address, city, state, postal code..." autocomplete="street-address">{{ current_user.address or '' }}</textarea>
             <span class="field-helper">Primary physical address for warranty pickups, repairs, and service receipts.</span>
           </div>
+
+          {% if current_user.role == 'vendor' %}
+          <div class="form-group">
+            <label for="business_name">Business / Shop Name</label>
+            <input type="text" id="business_name" name="business_name" value="{{ current_user.business_name or '' }}" placeholder="Your Service Center Name">
+          </div>
+
+          <div class="form-group">
+            <label for="maps_url">Google Maps Link</label>
+            <input type="url" id="maps_url" name="maps_url" value="{{ current_user.maps_url or '' }}" placeholder="https://www.google.com/maps?q=...">
+          </div>
+
+          <div class="form-group">
+            <label for="service_categories">Service Categories (comma-separated)</label>
+            <input type="text" id="service_categories" name="service_categories" value="{{ current_user.service_categories or '' }}" placeholder="Refrigerator, Washing Machine, AC, Laptop">
+          </div>
+
+          <div class="form-group" style="display:flex; flex-direction:column; gap:0.5rem;">
+            <label style="display:inline-flex; align-items:center; gap:0.5rem; font-weight:600; cursor:pointer; margin:0;">
+              <input type="checkbox" name="offers_doorstep" value="1" {% if current_user.offers_doorstep %}checked{% endif %} style="width:auto;">
+              <span>Offers Doorstep Service</span>
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:0.5rem; font-weight:600; cursor:pointer; margin:0;">
+              <input type="checkbox" name="accepts_out_of_warranty" value="1" {% if current_user.accepts_out_of_warranty %}checked{% endif %} style="width:auto;">
+              <span>Accepts Out-of-Warranty / Online-Bought Products</span>
+            </label>
+          </div>
+          {% endif %}
 
           <div style="display:flex; justify-content:flex-end; margin-top:1.5rem;">
             <button class="button button-primary" type="submit" id="saveProfileBtn">

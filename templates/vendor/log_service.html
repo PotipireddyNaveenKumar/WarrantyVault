@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+
+{% block title %}Log Service Record — Vendor Portal — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:720px; margin:2rem auto; padding:0 1rem;">
+
+    <div style="margin-bottom:1.5rem;">
+        <a href="{{ url_for('vendor.dashboard') }}" class="button button-secondary button-small"
+            style="margin-bottom:1rem;">← Back to Vendor Dashboard</a>
+        <h1 class="page-title" style="margin:0; font-size:1.6rem;">Log Service & Maintenance Record</h1>
+        <p style="color:var(--text-muted); font-size:0.95rem; margin-top:0.2rem;">Record repairs, diagnosis, spare
+            parts, and complaint categories for registered customer products.</p>
+    </div>
+
+    <div class="card">
+        <form method="post" action="{{ url_for('vendor.log_service') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            {% if selected_booking %}
+            <input type="hidden" name="existing_service_id" value="{{ selected_booking.id }}">
+            <input type="hidden" name="product_id" value="{{ selected_booking.product_id }}">
+            <div class="alert info"
+                style="margin-bottom:1.1rem; padding:0.85rem 1rem; border-radius:8px; background:var(--primary-light, #eff6ff); border:1px solid #bfdbfe; color:var(--primary, #2563eb); font-weight:600;">
+                Updating Booking #{{ selected_booking.id }} — {{ selected_booking.product.product_name if selected_booking.product else 'Product' }}{% if selected_booking.scheduled_slot %} ({{ selected_booking.scheduled_slot }}){% endif %}
+            </div>
+            {% else %}
+            {% if vendor_bookings %}
+            <div class="form-group" style="margin-bottom:1rem;">
+                <label for="existing_service_id">Link to Existing Customer Booking <span
+                        style="color:var(--text-muted); font-size:0.8rem; font-weight:normal;">(Optional — select to
+                        update &amp; attach signed proof)</span></label>
+                <select id="existing_service_id" name="existing_service_id"
+                    style="width:100%; padding:0.6rem; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
+                    <option value="">-- Create New Service Record --</option>
+                    {% for b in vendor_bookings %}
+                    <option value="{{ b.id }}">
+                        #{{ b.id }} — {{ b.product.product_name if b.product else 'Product' }} ({{ b.status }}){% if b.scheduled_slot %} | {{ b.scheduled_slot }}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="form-group" style="margin-bottom:1rem;">
+                <label for="product_id">Select Product <span style="color:var(--danger)">*</span></label>
+                <select id="product_id" name="product_id" required
+                    style="width:100%; padding:0.6rem; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
+                    <option value="">-- Choose Product by Name / Serial / Brand --</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}">{{ p.product_name }} (Brand: {{ p.brand }} | SN: {{ p.serial_number or
+                        'N/A' }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="grid grid-2" style="gap:0.75rem;">
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="service_date">Service Date <span style="color:var(--danger)">*</span></label>
+                    <input type="date" id="service_date" name="service_date"
+                        value="{{ selected_booking.service_date.isoformat() if selected_booking and selected_booking.service_date else '' }}" required>
+                </div>
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="status">Service Status</label>
+                    <select id="status" name="status"
+                        style="width:100%; padding:0.6rem; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
+                        <option value="Completed" selected>Completed</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Pending Parts">Pending Parts</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-2" style="gap:0.75rem;">
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="service_type">Service Type</label>
+                    <select id="service_type" name="service_type"
+                        style="width:100%; padding:0.6rem; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
+                        <option value="doorstep" {% if not selected_booking or selected_booking.service_type != 'in_shop' %}selected{% endif %}>Doorstep Service</option>
+                        <option value="in_shop" {% if selected_booking and selected_booking.service_type == 'in_shop' %}selected{% endif %}>In-Shop Service</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="technician">Technician Name</label>
+                    <input type="text" id="technician" name="technician"
+                        value="{{ selected_booking.technician or '' if selected_booking else '' }}"
+                        placeholder="e.g. Alex (Authorized Center)">
+                </div>
+            </div>
+
+            <div class="grid grid-2" style="gap:0.75rem;">
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="repair_cost">Repair Cost ($ / ₹)</label>
+                    <input type="number" step="0.01" min="0" id="repair_cost" name="repair_cost"
+                        value="{{ '{:.2f}'.format(selected_booking.repair_cost) if selected_booking and selected_booking.repair_cost is not none else '' }}"
+                        placeholder="0.00">
+                </div>
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="complaint_category">Complaint Category</label>
+                    <input type="text" id="complaint_category" name="complaint_category"
+                        value="{{ selected_booking.complaint_category or '' if selected_booking else '' }}"
+                        placeholder="e.g. Hardware, Power, Display">
+                </div>
+            </div>
+
+            <div class="grid grid-2" style="gap:0.75rem;">
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="diagnosis">Diagnosis / Root Cause</label>
+                    <input type="text" id="diagnosis" name="diagnosis"
+                        value="{{ selected_booking.diagnosis or '' if selected_booking else '' }}"
+                        placeholder="e.g. SMPS failure due to voltage fluctuation">
+                </div>
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="spare_parts">Spare Parts Replaced</label>
+                    <input type="text" id="spare_parts" name="spare_parts"
+                        value="{{ selected_booking.spare_parts or '' if selected_booking else '' }}"
+                        placeholder="e.g. SMPS Board, Capacitor 470uF">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0.75rem;">
+                <label for="issue">Issue Description <span style="color:var(--danger)">*</span></label>
+                <textarea id="issue" name="issue" rows="3" required
+                    placeholder="Describe the customer complaint or maintenance trigger...">{{ selected_booking.issue if selected_booking else '' }}</textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0.75rem;">
+                <label for="remarks">Work Performed / Remarks</label>
+                <textarea id="remarks" name="remarks" rows="2"
+                    placeholder="Testing notes, warranty coverage confirmation...">{{ selected_booking.remarks or '' if selected_booking else '' }}</textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0.75rem;">
+                <label for="proof_document">Upload Signed Service Letter / Bill (PDF, JPG, PNG)</label>
+                <input type="file" id="proof_document" name="proof_document" accept=".pdf,.png,.jpg,.jpeg">
+            </div>
+
+            <div class="form-group" style="margin-bottom:1.25rem;">
+                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:600;">
+                    <input type="checkbox" id="signed_by_customer" name="signed_by_customer" value="1"
+                        {% if selected_booking and selected_booking.signed_by_customer %}checked{% endif %}
+                        style="width:auto;">
+                    <span>Signed by customer as proof of completion</span>
+                </label>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+                <a href="{{ url_for('vendor.dashboard') }}" class="button button-secondary">Cancel</a>
+                <button type="submit" class="button button-primary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    Save Service Record
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+    document.addEventListener('DOMContentLoaded', function () {
+        const sDate = document.getElementById('service_date');
+        if (sDate && !sDate.value) {
+            sDate.value = new Date().toISOString().split('T')[0];
+        }
+    });
+</script>
+{% endblock %}

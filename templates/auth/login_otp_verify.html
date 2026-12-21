@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Verify Email OTP — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card" style="max-width: 480px;">
+        <div class="auth-brand-block" style="text-align: center; margin-bottom: 20px;">
+            <h1 class="auth-brand-name">WarrantyVault</h1>
+            <div class="auth-tagline">Enter 6-Digit Verification Code</div>
+        </div>
+
+        <p style="font-size: 0.875rem; color: var(--text-muted, #6b7280); margin-bottom: 20px; text-align: center;">
+            We've sent a secure 6-digit code to <strong>{{ email }}</strong> (or check your Flask terminal console in
+            development).
+        </p>
+
+        <form method="post" action="{{ url_for('auth.login_otp_verify') }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="email" value="{{ email }}">
+
+            <div class="form-group">
+                <label for="otp-code">6-Digit OTP Code <span style="color:var(--danger)">*</span></label>
+                <input type="text" id="otp-code" name="otp" placeholder="123456" maxlength="6"
+                    autocomplete="one-time-code" style="font-size: 1.5rem; text-align: center; letter-spacing: 0.5rem;"
+                    required autofocus>
+            </div>
+
+            <button class="button button-primary button-large" type="submit"
+                style="width:100%; justify-content:center; margin-top: 15px;">
+                Verify & Sign In
+            </button>
+        </form>
+
+        <div class="auth-switch-text"
+            style="margin-top: 20px; text-align: center; border-top: 1px solid var(--border-color, #e5e7eb); padding-top: 15px;">
+            Didn't receive the code? <a href="{{ url_for('auth.login_otp_request') }}">Request a new OTP</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

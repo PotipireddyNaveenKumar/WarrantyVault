@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}Vendor Registration — WarrantyVault{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card" style="max-width: 500px;">
+
+        <!-- Branding Section -->
+        <div class="auth-brand-block" style="text-align: center; margin-bottom: 20px;">
+            <div class="auth-brand-icon" style="margin: 0 auto 10px;">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <polyline points="9 12 11 14 15 10"></polyline>
+                </svg>
+            </div>
+            <h1 class="auth-brand-name">WarrantyVault Vendor Portal</h1>
+            <div class="auth-tagline">Register your service center or brand for multi-role warranty and service
+                lifecycle management.</div>
+        </div>
+
+        <!-- Registration Form -->
+        <h2 class="auth-header-title" style="font-size: 1.25rem; margin-bottom: 15px;">Vendor & Service Provider Sign Up
+        </h2>
+        <form method="post" action="{{ url_for('auth.register_vendor') }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="vendor-name">Contact Person Name <span style="color:var(--danger)">*</span></label>
+                <input type="text" id="vendor-name" name="name" value="{{ request.form.name or '' }}"
+                    placeholder="Jane Doe" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="vendor-business-name">Business / Service Center Name <span
+                        style="color:var(--danger)">*</span></label>
+                <input type="text" id="vendor-business-name" name="business_name"
+                    value="{{ request.form.business_name or '' }}" placeholder="Apex Electronics & Repair Hub" required>
+            </div>
+
+            <div class="form-group">
+                <label for="vendor-email">Business Email Address <span style="color:var(--danger)">*</span></label>
+                <input type="email" id="vendor-email" name="email" value="{{ request.form.email or '' }}"
+                    placeholder="vendor@company.com" autocomplete="email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="vendor-phone">Phone Number</label>
+                <input type="tel" id="vendor-phone" name="phone" value="{{ request.form.phone or '' }}"
+                    placeholder="+91 98480 22334" autocomplete="tel">
+            </div>
+
+            <div class="form-group">
+                <label for="vendor-address">Shop Address / Location <span style="color:var(--danger)">*</span></label>
+                <textarea id="vendor-address" name="address" rows="2"
+                    placeholder="Shop No, Street, Area, City, State, PIN" required>{{ request.form.address or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Pin Exact Shop Location on Map <span
+                        style="color:var(--text-muted); font-size:0.8rem; font-weight:normal;">(Optional — click or drag pin)</span></label>
+                <div id="vendorMapPicker" style="height:260px; border-radius:10px; border:1px solid #e2e8f0;"></div>
+                <div id="vendorMapStatus" style="font-size:0.8rem; color:var(--text-muted); margin-top:0.35rem;">
+                    Default center: Guntur / Peruripadu area. Click anywhere on the map to pin your exact shop location.
+                </div>
+                <input type="hidden" id="vendor-latitude" name="latitude" value="{{ request.form.latitude or '' }}">
+                <input type="hidden" id="vendor-longitude" name="longitude" value="{{ request.form.longitude or '' }}">
+            </div>
+
+            <div class="form-group">
+                <label for="vendor-maps-url">Google Maps Link <span
+                        style="color:var(--text-muted); font-size:0.8rem; font-weight:normal;">(Optional)</span></label>
+                <input type="url" id="vendor-maps-url" name="maps_url" value="{{ request.form.maps_url or '' }}"
+                    placeholder="https://www.google.com/maps?q=16.3067,80.4365">
+            </div>
+
+            <div class="form-group">
+                <label>Service Categories <span
+                        style="color:var(--text-muted); font-size:0.8rem; font-weight:normal;">(Select appliances &amp; devices you repair)</span></label>
+                {% set selected_cats = request.form.getlist('service_categories') %}
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap:0.5rem; padding:0.65rem 0.75rem; border:1px solid var(--border, #e2e8f0); border-radius:8px; background:#f8fafc;">
+                    {% for cat in ['Refrigerator', 'Washing Machine', 'AC', 'TV', 'Laptop', 'Mobile', 'Other'] %}
+                    <label style="display:inline-flex; align-items:center; gap:0.45rem; font-weight:500; font-size:0.9rem; cursor:pointer; margin:0;">
+                        <input type="checkbox" name="service_categories" value="{{ cat }}"
+                            {% if cat in selected_cats %}checked{% endif %} style="width:auto;">
+                        <span>{{ cat }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-group" style="display:flex; flex-direction:column; gap:0.5rem;">
+                <label style="display:inline-flex; align-items:center; gap:0.5rem; font-weight:600; cursor:pointer; margin:0;">
+                    <input type="checkbox" id="offers_doorstep" name="offers_doorstep" value="1"
+                        {% if request.method != 'POST' or request.form.get('offers_doorstep') %}checked{% endif %}
+                        style="width:auto;">
+                    <span>Offers Doorstep Service</span>
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:0.5rem; font-weight:600; cursor:pointer; margin:0;">
+                    <input type="checkbox" id="accepts_out_of_warranty" name="accepts_out_of_warranty" value="1"
+                        {% if request.method != 'POST' or request.form.get('accepts_out_of_warranty') %}checked{% endif %}
+                        style="width:auto;">
+                    <span>Accepts Out-of-Warranty / Online-Bought Products</span>
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label for="vendor-password">Password <span style="color:var(--danger)">*</span></label>
+                <input type="password" id="vendor-password" name="password" placeholder="Minimum 8 characters"
+                    autocomplete="new-password" required>
+            </div>
+
+            <div class="form-group">
+                <label for="vendor-confirm">Confirm Password <span style="color:var(--danger)">*</span></label>
+                <input type="password" id="vendor-confirm" name="confirm_password" placeholder="Re-enter password"
+                    autocomplete="new-password" required>
+            </div>
+
+            <button class="button button-primary button-large" type="submit"
+                style="width:100%; justify-content:center; margin-top: 10px;">
+                Register Vendor Account
+            </button>
+        </form>
+
+        <div class="auth-switch-text"
+            style="margin-top: 20px; text-align: center; border-top: 1px solid var(--border-color, #e5e7eb); padding-top: 15px;">
+            Already have a vendor or customer account? <a href="{{ url_for('auth.login') }}">Sign In</a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script nonce="{{ csp_nonce }}">
+  document.addEventListener('DOMContentLoaded', function () {
+    const mapContainer = document.getElementById('vendorMapPicker');
+    const latInput = document.getElementById('vendor-latitude');
+    const lngInput = document.getElementById('vendor-longitude');
+    const mapsUrlInput = document.getElementById('vendor-maps-url');
+    const statusEl = document.getElementById('vendorMapStatus');
+
+    if (!mapContainer || typeof L === 'undefined') {
+      if (statusEl) {
+        statusEl.textContent = 'Interactive map could not load offline. You can paste a Google Maps link below instead.';
+      }
+      return;
+    }
+
+    const defaultLat = 16.3067;
+    const defaultLng = 80.4365;
+
+    const existingLat = parseFloat(latInput.value);
+    const existingLng = parseFloat(lngInput.value);
+    const hasExisting = Number.isFinite(existingLat) && Number.isFinite(existingLng);
+
+    const startLat = hasExisting ? existingLat : defaultLat;
+    const startLng = hasExisting ? existingLng : defaultLng;
+
+    const map = L.map(mapContainer).setView([startLat, startLng], hasExisting ? 15 : 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let marker = null;
+
+    function updateCoordinates(lat, lng) {
+      const latStr = lat.toFixed(6);
+      const lngStr = lng.toFixed(6);
+      latInput.value = latStr;
+      lngInput.value = lngStr;
+      if (mapsUrlInput) {
+        mapsUrlInput.value = 'https://www.google.com/maps?q=' + latStr + ',' + lngStr;
+      }
+      if (statusEl) {
+        statusEl.textContent = 'Pinned shop location: ' + latStr + ', ' + lngStr + ' (drag marker or click map to adjust)';
+      }
+    }
+
+    function placeOrMoveMarker(lat, lng) {
+      if (marker) {
+        marker.setLatLng([lat, lng]);
+      } else {
+        marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+        marker.on('dragend', function () {
+          const pos = marker.getLatLng();
+          updateCoordinates(pos.lat, pos.lng);
+        });
+      }
+      updateCoordinates(lat, lng);
+    }
+
+    if (hasExisting) {
+      placeOrMoveMarker(existingLat, existingLng);
+    }
+
+    map.on('click', function (e) {
+      placeOrMoveMarker(e.latlng.lat, e.latlng.lng);
+    });
+  });
+</script>
+{% endblock %}

@@ -5,7 +5,11 @@ Provides centralized open redirect defense, Host-header validation, and safe URL
 
 import unicodedata
 import urllib.parse
-from flask import current_app, redirect, request, url_for
+from functools import wraps
+import unicodedata
+import urllib.parse
+from flask import abort, current_app, flash, redirect, request, url_for
+from flask_login import current_user
 
 
 DANGEROUS_SCHEMES = (
@@ -239,3 +243,35 @@ def safe_redirect(fallback: str, target=None, code=302):
     """
     destination = get_safe_redirect_target(target, fallback=fallback)
     return redirect(destination, code=code)
+
+
+def role_required(*roles):
+    """
+    Decorator that ensures current_user is authenticated and has one of the required roles.
+    Aborts with 403 Forbidden otherwise.
+    """
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            if not current_user.is_authenticated or current_user.role not in roles:
+                abort(403)
+            return f(*args, **kwargs)
+        return decorated_function
+    return decorator
+
+
+def vendor_approved_required(f):
+    """
+    Decorator that ensures current_user is a vendor and is approved (is_vendor_approved == True).
+    If not authenticated or not a vendor, aborts 403.
+    If authenticated vendor but not approved, flashes warning and redirects to pending-approval page.
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not current_user.is_authenticated or current_user.role != 'vendor':
+            abort(403)
+        if not getattr(current_user, 'is_vendor_approved', False):
+            flash('Your vendor account is pending administrator approval.', 'warning')
+            return redirect(url_for('auth.vendor_pending'))
+        return f(*args, **kwargs)
+    return decorated_function

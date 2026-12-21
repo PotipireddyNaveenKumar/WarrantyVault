@@ -182,6 +182,33 @@
     </div>
   {% endif %}
 
+  <!-- Find Vendor / Repair Shop Card -->
+  <div class="card" style="margin-bottom:0;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.85rem;">
+      <div>
+        <h2 style="margin:0; font-size:1.15rem; display:flex; align-items:center; gap:0.5rem;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary);">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          Find Vendor / Repair Shop
+        </h2>
+        <div style="font-size:0.88rem; color:var(--text-muted); margin-top:0.2rem;">Search approved service centers and shops by shop name or vendor name.</div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+      <input type="search" id="vendorShopSearchInput" placeholder="Search by shop or vendor name (e.g., Apex)..."
+        aria-label="Search approved vendor or repair shop"
+        style="flex:1; min-width:240px; padding:0.7rem 0.95rem; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:0.95rem;">
+      <button type="button" id="vendorShopSearchBtn" class="button button-primary button-small">
+        Search Shops
+      </button>
+    </div>
+
+    <div id="vendorShopResults" style="margin-top:1rem; display:none;"></div>
+  </div>
+
   <!-- Main Grid: Upcoming Expirations & Sidebar -->
   <div class="grid grid-3">
     
@@ -310,4 +337,167 @@
   </div>
 
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+  document.addEventListener('DOMContentLoaded', function () {
+    const searchInput = document.getElementById('vendorShopSearchInput');
+    const searchBtn = document.getElementById('vendorShopSearchBtn');
+    const resultsBox = document.getElementById('vendorShopResults');
+    if (!searchInput || !resultsBox) return;
+
+    let debounceTimer = null;
+
+    function clearResults() {
+      while (resultsBox.firstChild) {
+        resultsBox.removeChild(resultsBox.firstChild);
+      }
+    }
+
+    function renderMessage(text) {
+      clearResults();
+      resultsBox.style.display = 'block';
+      const p = document.createElement('p');
+      p.style.margin = '0';
+      p.style.fontSize = '0.9rem';
+      p.style.color = 'var(--text-muted)';
+      p.textContent = text;
+      resultsBox.appendChild(p);
+    }
+
+    function renderVendors(vendors) {
+      clearResults();
+      resultsBox.style.display = 'block';
+
+      if (!Array.isArray(vendors) || vendors.length === 0) {
+        renderMessage('No approved repair shops or vendors matched your search.');
+        return;
+      }
+
+      const list = document.createElement('div');
+      list.style.display = 'grid';
+      list.style.gap = '0.75rem';
+
+      vendors.forEach(function (v) {
+        const item = document.createElement('div');
+        item.style.border = '1px solid var(--border)';
+        item.style.borderRadius = '10px';
+        item.style.padding = '0.9rem 1rem';
+        item.style.background = '#f8fafc';
+        item.style.display = 'flex';
+        item.style.justifyContent = 'space-between';
+        item.style.alignItems = 'flex-start';
+        item.style.flexWrap = 'wrap';
+        item.style.gap = '0.75rem';
+
+        const info = document.createElement('div');
+        const title = document.createElement('div');
+        title.style.fontWeight = '700';
+        title.style.fontSize = '1rem';
+        title.style.color = 'var(--text-main)';
+        title.textContent = v.business_name || v.name || 'Approved Vendor';
+        info.appendChild(title);
+
+        if (v.name && v.business_name) {
+          const contact = document.createElement('div');
+          contact.style.fontSize = '0.84rem';
+          contact.style.color = 'var(--text-muted)';
+          contact.textContent = 'Contact: ' + v.name;
+          info.appendChild(contact);
+        }
+
+        const addr = document.createElement('div');
+        addr.style.fontSize = '0.88rem';
+        addr.style.color = 'var(--text-main)';
+        addr.style.marginTop = '0.25rem';
+        addr.textContent = 'Location: ' + (v.address || 'Address not provided');
+        info.appendChild(addr);
+
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '0.5rem';
+        actions.style.flexWrap = 'wrap';
+        actions.style.alignItems = 'center';
+
+        if (v.phone) {
+          const cleanTel = String(v.phone).replace(/[^+\d]/g, '');
+          if (cleanTel) {
+            const phoneLink = document.createElement('a');
+            phoneLink.href = 'tel:' + cleanTel;
+            phoneLink.className = 'button button-secondary button-small';
+            phoneLink.textContent = 'Call ' + v.phone;
+            actions.appendChild(phoneLink);
+          }
+        }
+
+        let directionsUrl = '';
+        if (typeof v.latitude === 'number' && typeof v.longitude === 'number' && Number.isFinite(v.latitude) && Number.isFinite(v.longitude)) {
+          directionsUrl = 'https://www.google.com/maps?q=' + encodeURIComponent(v.latitude + ',' + v.longitude);
+        } else if (v.maps_url && (v.maps_url.startsWith('https://') || v.maps_url.startsWith('http://'))) {
+          directionsUrl = v.maps_url;
+        }
+
+        if (directionsUrl) {
+          const mapLink = document.createElement('a');
+          mapLink.href = directionsUrl;
+          mapLink.target = '_blank';
+          mapLink.rel = 'noopener noreferrer';
+          mapLink.className = 'button button-primary button-small';
+          mapLink.textContent = 'Get Directions';
+          actions.appendChild(mapLink);
+        }
+
+        item.appendChild(info);
+        item.appendChild(actions);
+        list.appendChild(item);
+      });
+
+      resultsBox.appendChild(list);
+    }
+
+    async function runSearch() {
+      const q = searchInput.value.trim();
+      if (!q) {
+        clearResults();
+        resultsBox.style.display = 'none';
+        return;
+      }
+
+      try {
+        const resp = await fetch('{{ url_for("dashboard.search_vendors") }}?q=' + encodeURIComponent(q), {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!resp.ok) {
+          renderMessage('Unable to load vendor search results right now.');
+          return;
+        }
+        const data = await resp.json();
+        renderVendors(data);
+      } catch (err) {
+        renderMessage('Network error while searching vendors.');
+      }
+    }
+
+    searchInput.addEventListener('input', function () {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(runSearch, 250);
+    });
+
+    searchInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTimeout(debounceTimer);
+        runSearch();
+      }
+    });
+
+    if (searchBtn) {
+      searchBtn.addEventListener('click', function () {
+        clearTimeout(debounceTimer);
+        runSearch();
+      });
+    }
+  });
+</script>
 {% endblock %}

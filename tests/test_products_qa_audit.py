@@ -517,6 +517,66 @@ class ProductsQAAuditTests(unittest.TestCase):
         pos_null_desc = html.find('Null Expiry Product')
         self.assertTrue(pos_known_desc < pos_null_desc, "Known expiry product should appear before NULL expiry product with nullslast")
 
+    def test_product_lookup_api(self):
+        """Verify GET /products/lookup/<code> returns 200 for owned product, 404 for another user's product, and handles WV-PROD-<id> format."""
+        today = date.today()
+        with self.app.app_context():
+            p1 = Product(
+                user_id=self.user1_id,
+                product_name='Alice Laptop',
+                brand='Apple',
+                category='Laptop / Computer',
+                serial_number='SN-MAC-12345',
+                model_number='MacBookPro',
+                purchase_date=today,
+                warranty_months=12,
+                warranty_expiry_date=today + timedelta(days=100)
+            )
+            p2 = Product(
+                user_id=self.user2_id,
+                product_name='Bob Phone',
+                brand='Samsung',
+                category='Mobile Phone / Smartphone',
+                serial_number='SN-SAM-99999',
+                model_number='GalaxyS24',
+                purchase_date=today,
+                warranty_months=12,
+                warranty_expiry_date=today + timedelta(days=100)
+            )
+            db.session.add_all([p1, p2])
+            db.session.commit()
+            p1_id = p1.id
+            p2_id = p2.id
+
+        alice_client = self.app.test_client()
+        self._login(alice_client, 'alice_qa@example.com', 'CorrectHorseBatteryStaple123!')
+
+        # 1. Lookup owned product by ID (numeric)
+        resp = alice_client.get(f'/products/lookup-product-api/{p1_id}', headers={'Accept': 'application/json'})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+        self.assertEqual(data['id'], p1_id)
+        self.assertEqual(data['product_name'], 'Alice Laptop')
+
+        # 2. Lookup owned product by WV-PROD-<id> format
+        resp = alice_client.get(f'/products/lookup-product-api/WV-PROD-{p1_id}', headers={'Accept': 'application/json'})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+        self.assertEqual(data['id'], p1_id)
+
+        # 3. Lookup owned product by serial number (case-insensitive)
+        resp = alice_client.get('/products/lookup-product-api/sn-mac-12345', headers={'Accept': 'application/json'})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+        self.assertEqual(data['id'], p1_id)
+
+        # 4. Attempt to lookup another user's product (Bob's product by ID or serial) -> 404 strict ownership
+        resp = alice_client.get(f'/products/lookup-product-api/{p2_id}', headers={'Accept': 'application/json'})
+        self.assertEqual(resp.status_code, 404)
+
+        resp = alice_client.get('/products/lookup-product-api/SN-SAM-99999', headers={'Accept': 'application/json'})
+        self.assertEqual(resp.status_code, 404)
+
 
 if __name__ == '__main__':
     unittest.main()

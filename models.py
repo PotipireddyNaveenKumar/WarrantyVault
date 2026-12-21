@@ -43,10 +43,20 @@ class User(UserMixin, db.Model):
     phone = db.Column(db.String(20))
     password_hash = db.Column(db.String(256), nullable=False)
     address = db.Column(db.Text)
+    maps_url = db.Column(db.String(500), nullable=True)
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
+    service_categories = db.Column(db.String(255), nullable=True)
+    offers_doorstep = db.Column(db.Boolean, default=True)
+    accepts_out_of_warranty = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    role = db.Column(db.String(20), nullable=False, default='customer')  # 'customer', 'vendor', 'admin'
+    is_vendor_approved = db.Column(db.Boolean, nullable=False, default=False)
+    business_name = db.Column(db.String(120), nullable=True)
 
-    products = db.relationship('Product', backref='owner', lazy=True, cascade='all, delete-orphan')
-    notifications = db.relationship('Notification', backref='user', lazy=True, cascade='all, delete-orphan')
+    products = db.relationship('Product', foreign_keys='Product.user_id', backref='owner', lazy=True, cascade='all, delete-orphan')
+    vendor_products = db.relationship('Product', foreign_keys='Product.vendor_id', backref='vendor', lazy=True)
+    notifications = db.relationship('Notification', foreign_keys='Notification.user_id', backref='user', lazy=True, cascade='all, delete-orphan')
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -162,6 +172,7 @@ class Product(db.Model):
     __tablename__ = 'products'
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    vendor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     product_name = db.Column(db.String(100), nullable=False)
     brand = db.Column(db.String(50), nullable=False)
     category = db.Column(db.String(50), nullable=False)
@@ -182,7 +193,7 @@ class Product(db.Model):
     invoice_document = db.Column(db.String(255))
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
-    service_history = db.relationship('ServiceHistory', backref='product', lazy=True, cascade='all, delete-orphan')
+    service_history = db.relationship('ServiceHistory', foreign_keys='ServiceHistory.product_id', backref='product', lazy=True, cascade='all, delete-orphan')
     notifications = db.relationship('Notification', foreign_keys='Notification.product_id', backref='product', lazy=True, cascade='all, delete-orphan')
 
     def __init__(self, **kwargs):
@@ -231,13 +242,24 @@ class ServiceHistory(db.Model):
     __tablename__ = 'service_history'
     id = db.Column(db.Integer, primary_key=True)
     product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
+    vendor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     service_date = db.Column(db.Date, nullable=False)
     issue = db.Column(db.Text, nullable=False)
+    complaint_category = db.Column(db.String(80), nullable=True)
+    diagnosis = db.Column(db.Text, nullable=True)
+    spare_parts = db.Column(db.Text, nullable=True)
     technician = db.Column(db.String(100))
     repair_cost = db.Column(db.Float, default=0.0)
     status = db.Column(db.String(50), default='Completed')
     remarks = db.Column(db.Text)
+    service_type = db.Column(db.String(20), nullable=True, default='doorstep')
+    scheduled_slot = db.Column(db.String(100), nullable=True)
+    customer_address = db.Column(db.Text, nullable=True)
+    proof_document_path = db.Column(db.String(255), nullable=True)
+    signed_by_customer = db.Column(db.Boolean, nullable=True, default=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+    vendor = db.relationship('User', foreign_keys=[vendor_id], backref='vendor_services', lazy=True)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -263,3 +285,51 @@ class Notification(db.Model):
 
     def __repr__(self):
         return f'<Notification {self.title}>'
+
+
+class EmailOTP(db.Model):
+    __tablename__ = 'email_otps'
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(120), index=True, nullable=False)
+    otp_hash = db.Column(db.String(256), nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    is_used = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+    def set_otp(self, raw_otp):
+        self.otp_hash = generate_password_hash(raw_otp)
+
+    def check_otp(self, raw_otp):
+        return check_password_hash(self.otp_hash, raw_otp)
+
+    def __repr__(self):
+        return f'<EmailOTP {self.email}>'
+
+
+class VendorReview(db.Model):
+    __tablename__ = 'vendor_reviews'
+    id = db.Column(db.Integer, primary_key=True)
+    vendor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    customer_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    service_id = db.Column(db.Integer, db.ForeignKey('service_history.id'), nullable=True)
+    rating = db.Column(db.Integer, nullable=False)
+    comment = db.Column(db.Text, nullable=True)
+    image_path = db.Column(db.String(255), nullable=True)
+    vendor_reply = db.Column(db.Text, nullable=True)
+    replied_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+    vendor = db.relationship('User', foreign_keys=[vendor_id], backref='reviews_received', lazy=True)
+    customer = db.relationship('User', foreign_keys=[customer_id], backref='reviews_written', lazy=True)
+    service = db.relationship('ServiceHistory', foreign_keys=[service_id], backref='reviews', lazy=True)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+    def __repr__(self):
+        return f'<VendorReview {self.id} rating={self.rating}>'
+

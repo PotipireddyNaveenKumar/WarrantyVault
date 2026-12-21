@@ -202,6 +202,8 @@ def create_app(config_override=None):
     from routes.notifications import notifications_bp
     from routes.profile import profile_bp
     from routes.health import health_bp
+    from routes.vendor import vendor_bp
+    from routes.admin import admin_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -210,6 +212,8 @@ def create_app(config_override=None):
     app.register_blueprint(notifications_bp)
     app.register_blueprint(profile_bp)
     app.register_blueprint(health_bp)
+    app.register_blueprint(vendor_bp)
+    app.register_blueprint(admin_bp)
 
     upload_folder = app.config.get('UPLOAD_FOLDER')
     if upload_folder:
@@ -393,9 +397,9 @@ def create_app(config_override=None):
         csp_directives = [
             "default-src 'self'",
             f"script-src 'self'{nonce_str} https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
             "font-src 'self' https://fonts.gstatic.com",
-            "img-src 'self' data: blob:",
+            "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://unpkg.com",
             "media-src 'self' blob:",
             "connect-src 'self'",
             "frame-ancestors 'self'",

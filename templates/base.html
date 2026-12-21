@@ -9,20 +9,12 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/warrantyvault-favicon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <!-- HTML5-QRCode Scanner Library -->
-  <script nonce="{{ csp_nonce }}"
-    src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
-    integrity="sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+"
-    crossorigin="anonymous"></script>
+  <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/vendor/html5-qrcode.min.js') }}"></script>
   <!-- JsBarcode Library for generating barcodes -->
-  <script nonce="{{ csp_nonce }}"
-    src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"
-    integrity="sha384-tOUygabpHGzWXpKv3qJM5f9tSgU6p5f4ooCayrNDwzm3/3/CDMzgHMLQZiMMGghV"
-    crossorigin="anonymous"></script>
+  <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/vendor/JsBarcode.all.min.js') }}"></script>
   <!-- QRCode.js Library for generating QR codes -->
-  <script nonce="{{ csp_nonce }}"
-    src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
-    integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU"
-    crossorigin="anonymous"></script>
+  <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/vendor/qrcode.min.js') }}"></script>
+  {% block head %}{% endblock %}
 </head>
 
 <body class="page-wrapper">
@@ -33,7 +25,7 @@
           alt="WarrantyVault logo" width="48" height="44">
         <div>
           <a class="brand"
-            href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('auth.home') }}">WarrantyVault</a>
+            href="{% if current_user.is_authenticated %}{% if current_user.role == 'vendor' %}{{ url_for('vendor.dashboard') }}{% elif current_user.role == 'admin' %}{{ url_for('admin.dashboard') }}{% else %}{{ url_for('dashboard.index') }}{% endif %}{% else %}{{ url_for('auth.home') }}{% endif %}">WarrantyVault</a>
           <div class="brand-tagline">{% if request.endpoint == 'auth.home' %}Never Lose a Warranty. Never Miss a Service.{% else %}Smart QR & Barcode Warranty Tracker{% endif %}</div>
         </div>
       </div>
@@ -47,6 +39,13 @@
       <nav id="navMenu">
         <ul class="nav-list">
           {% if current_user.is_authenticated %}
+          {% if current_user.role == 'vendor' %}
+          <li><a class="{% if request.blueprint == 'profile' %}active{% endif %}"
+              href="{{ url_for('profile.index') }}">Profile</a></li>
+          {% elif current_user.role == 'admin' %}
+          <li><a class="{% if request.blueprint == 'profile' %}active{% endif %}"
+              href="{{ url_for('profile.index') }}">Profile</a></li>
+          {% else %}
           <li><a class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}"
               href="{{ url_for('dashboard.index') }}">Dashboard</a></li>
           <li><a
@@ -54,6 +53,8 @@
               href="{{ url_for('products.list_products') }}">Products</a></li>
           <li><a class="{% if request.endpoint == 'products.add_product' %}active{% endif %}"
               href="{{ url_for('products.add_product') }}">Add / Scan Product</a></li>
+          <li><a class="{% if request.endpoint == 'dashboard.shops' %}active{% endif %}"
+              href="{{ url_for('dashboard.shops') }}">Find Repair Shops</a></li>
           <li>
             <a class="{% if request.blueprint == 'notifications' %}active{% endif %}"
               href="{{ url_for('notifications.index') }}">
@@ -65,8 +66,9 @@
           </li>
           <li><a class="{% if request.blueprint == 'profile' %}active{% endif %}"
               href="{{ url_for('profile.index') }}">Profile</a></li>
+          {% endif %}
           <li>
-            <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout-form">
+            <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout-form" id="navLogoutForm">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="nav-logout-btn">Logout</button>
             </form>
@@ -108,6 +110,27 @@
   <footer>
     © 2026 WarrantyVault — Smart QR & Barcode Warranty Tracker System.
   </footer>
+  {% endif %}
+
+  {% if current_user.is_authenticated %}
+  <div class="modal-overlay" id="logoutConfirmModal" role="dialog" aria-modal="true"
+    aria-labelledby="logoutConfirmTitle" aria-hidden="true">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="logoutConfirmTitle">Confirm Logout</h3>
+        <button type="button" class="modal-close" id="closeLogoutModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0 0 1.25rem 0; color:var(--text-secondary); line-height:1.5;">
+          Are you sure you want to leave this page and log out?
+        </p>
+        <div style="display:flex; justify-content:flex-end; gap:0.75rem; flex-wrap:wrap;">
+          <button type="button" class="button button-secondary" id="cancelLogoutBtn">No, Stay Logged In</button>
+          <button type="button" class="button button-danger" id="confirmLogoutBtn">Yes, Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
   {% endif %}
 
   <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/main.js') }}"></script>
